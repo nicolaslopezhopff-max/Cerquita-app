@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cerquita prototipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: una sola columna tipo móvil (máx. 440px) con barra de navegación inferior; hojas modales para fichas y reservas. */
+:root{
+  --bg:#FAF6EE; --surface:#FFFFFF; --surface-2:#F5EFE4; --ink:#211D18; --muted:#6F675C; --line:#E7DFD2;
+  --accent:#1D6A48; --accent-ink:#FFFFFF; --accent-soft:#E2EFE6;
+  --star:#B97C0B; --good:#1E7A4C; --warn:#B4621A; --bad:#B42318;
+  --r-a:#2F6FAD; --r-b:#8B4DB1; --r-c:#C0661A;
+  --font-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body:"Figtree", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0D1410; --surface:#16201A; --surface-2:#1C2821; --ink:#E5EEE8; --muted:#97A89E; --line:#2A3A31;
+    --accent:#58BC8B; --accent-ink:#0D1410; --accent-soft:#1E3529;
+    --star:#E3B04B; --good:#5CC48E; --warn:#E59A55; --bad:#F07467;
+    --r-a:#73A9DE; --r-b:#BC8EDB; --r-c:#E59D5A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0D1410; --surface:#16201A; --surface-2:#1C2821; --ink:#E5EEE8; --muted:#97A89E; --line:#2A3A31;
+  --accent:#58BC8B; --accent-ink:#0D1410; --accent-soft:#1E3529;
+  --star:#E3B04B; --good:#5CC48E; --warn:#E59A55; --bad:#F07467;
+  --r-a:#73A9DE; --r-b:#BC8EDB; --r-c:#E59D5A;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.45}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{max-width:440px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;background:var(--bg);position:relative}
+header{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);padding:12px 16px 10px;display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.logo{font-family:var(--font-display);font-weight:700;font-size:22px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.logo i{width:22px;height:22px;border-radius:7px;background:var(--accent);display:inline-block;position:relative}
+.logo i::after{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--surface)}
+.tag{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+.where{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.where select{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:6px 8px;font-weight:600;color:var(--ink)}
+.demo{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+.switch{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--ink)}
+.switch input{accent-color:var(--accent);width:16px;height:16px}
+main{flex:1;padding:14px 16px 96px;display:flex;flex-direction:column;gap:14px}
+h2{font-family:var(--font-display);font-size:20px;margin:4px 0 0;text-wrap:balance}
+h3{font-size:14px;margin:0;font-weight:700}
+.sub{color:var(--muted);font-size:13px;margin:0}
+.search{display:flex;gap:8px}
+.search input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sortrow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted)}
+.sortrow select{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:5px 8px;font-weight:600;color:var(--ink)}
+.list{display:flex;flex-direction:column;gap:10px}
+.card{display:flex;flex-direction:column;gap:8px;text-align:left;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
+button.card:hover{border-color:var(--accent)}
+.card-top{display:flex;gap:12px;align-items:flex-start}
+.avatar{flex:none;width:44px;height:44px;border-radius:14px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-family:var(--font-display);font-weight:700;font-size:16px}
+.name{font-weight:700;font-size:16px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.star{color:var(--star);font-weight:700}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.pill.pro{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.pill.good{color:var(--good)} .pill.warn{color:var(--warn)} .pill.bad{color:var(--bad)}
+.rec{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.dot.A{background:var(--r-a)} .dot.B{background:var(--r-b)} .dot.C{background:var(--r-c)}
+.next{font-size:13px;font-weight:600;color:var(--accent)}
+.explain{font-size:12px;color:var(--muted);background:var(--surface-2);border:1px dashed var(--line);border-radius:10px;padding:8px 10px;font-variant-numeric:tabular-nums}
+.explain b{color:var(--ink)}
+.empty{text-align:center;color:var(--muted);padding:28px 12px;border:1px dashed var(--line);border-radius:16px;font-size:14px}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:440px;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);z-index:6}
+nav button{border:0;background:none;padding:10px 4px 12px;font-size:12px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button svg{width:22px;height:22px}
+nav button[aria-current="page"]{color:var(--accent)}
+.btn{border:0;border-radius:12px;padding:11px 14px;font-weight:700;background:var(--accent);color:var(--accent-ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.btn.small{padding:7px 10px;font-size:13px;border-radius:10px}
+.btn.danger{background:var(--surface);color:var(--bad);border:1px solid var(--line)}
+.overlay{position:fixed;inset:0;background:rgba(10,20,14,.45);z-index:20;display:flex;justify-content:center;align-items:flex-end}
+.sheet{background:var(--surface);width:100%;max-width:440px;max-height:92%;overflow-y:auto;border-radius:22px 22px 0 0;padding:18px 16px 16px;display:flex;flex-direction:column;gap:14px}
+.sheet-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.close{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;width:34px;height:34px;font-size:18px;line-height:1;flex:none}
+.svc{display:flex;flex-direction:column;gap:6px}
+.svc label{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.svc label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.svc input{accent-color:var(--accent)}
+.svc .price{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.days{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.slot{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 0;font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.slot[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.slot.viaje{background:repeating-linear-gradient(135deg,var(--surface-2) 0 6px,var(--surface) 6px 12px);color:var(--warn);cursor:help;border-style:dashed}
+.slot.ocupado{background:var(--surface-2);color:var(--muted);text-decoration:line-through;cursor:not-allowed}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:14px;height:10px;border-radius:3px;border:1px solid var(--line);display:inline-block}
+.why{font-size:12.5px;color:var(--warn);background:var(--surface-2);border-radius:10px;padding:8px 10px}
+.foot{position:sticky;bottom:-16px;background:var(--surface);padding:12px 0 4px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.summary{font-size:13.5px;color:var(--muted)}
+.summary b{color:var(--ink)}
+.section{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stat{background:var(--surface-2);border-radius:12px;padding:10px}
+.stat b{display:block;font-family:var(--font-display);font-size:20px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.checks{display:flex;flex-direction:column;gap:6px}
+.checks label{display:flex;align-items:center;gap:8px;font-size:14px}
+.checks input{accent-color:var(--accent);width:17px;height:17px}
+.agenda{display:flex;flex-direction:column;gap:6px}
+.ag{display:flex;gap:10px;align-items:stretch}
+.ag time{flex:none;width:92px;font-size:12.5px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:10px}
+.ag-box{flex:1;min-width:0;border-radius:12px;padding:9px 11px;border:1px solid var(--line);background:var(--surface);border-left-width:5px;display:flex;flex-direction:column;gap:4px}
+.ag-box.A{border-left-color:var(--r-a)} .ag-box.B{border-left-color:var(--r-b)} .ag-box.C{border-left-color:var(--r-c)}
+.ag-box.travel{background:repeating-linear-gradient(135deg,var(--surface-2) 0 6px,var(--surface) 6px 12px);border-left-color:var(--warn);color:var(--warn);font-size:13px;font-weight:600}
+.ag-box.free{background:transparent;border-style:dashed;border-left-width:1px;color:var(--muted);font-size:13px}
+.ag-box.off{opacity:.55}
+.ag-title{font-weight:700;font-size:14px}
+.ag-actions{display:flex;gap:6px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;padding:6px 4px;border-bottom:1px solid var(--line)}
+td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+.matrix{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.matrix label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.matrix input{width:100%;border:1px solid var(--line);border-radius:10px;padding:7px 8px;background:var(--surface-2);font-weight:700;color:var(--ink)}
+.stars{display:flex;gap:4px}
+.stars button{border:1px solid var(--line);background:var(--surface-2);border-radius:8px;width:34px;height:32px;color:var(--star);font-size:16px}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:10px 14px;border-radius:12px;font-size:13.5px;font-weight:600;z-index:40;max-width:min(400px,calc(100% - 32px));box-shadow:0 6px 24px rgba(0,0,0,.2)}
+.note{font-size:12.5px;color:var(--muted)}
+.chat{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;padding:4px 0}
+.bubble{align-self:flex-start;max-width:80%;background:var(--surface-2);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:8px 11px;font-size:14px}
+.bubble.mine{align-self:flex-end;background:var(--accent);color:var(--accent-ink);border-color:var(--accent);border-radius:14px 14px 4px 14px}
+.welcome{padding:28px 20px 40px;display:flex;flex-direction:column;gap:14px;min-height:100%;justify-content:center}
+.choice{display:flex;flex-direction:column;gap:4px;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:16px}
+.choice b{font-size:17px}.choice span{color:var(--muted);font-size:13.5px}.choice:hover{border-color:var(--accent)}
+.field{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted);flex:1;min-width:0}
+.field input,.field select,.field textarea{border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--surface);font-weight:500;color:var(--ink);width:100%}
+.progress{display:flex;gap:4px}.progress i{flex:1;height:4px;border-radius:2px;background:var(--line)}.progress i.on{background:var(--accent)}
+.err{color:var(--bad);font-size:13.5px;font-weight:600}
+.svcrow{display:grid;grid-template-columns:1fr 64px 76px 34px;gap:6px;align-items:end}
+.here{flex:none;display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--line);background:var(--surface-2);border-radius:12px;padding:9px 11px;font-size:13px;min-width:170px}
+.here:hover{border-color:var(--accent)}.here span{color:var(--muted)}.here .next{color:var(--accent)}
+.chatfull{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;justify-content:center}
+.chatfull-in{width:100%;max-width:440px;height:100%;display:flex;flex-direction:column;background:var(--surface)}
+.chat-head{display:flex;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.pinned{background:var(--surface-2);padding:8px 14px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line)}
+.chatlog{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.composer{border-top:1px solid var(--line);padding:10px 12px 14px;display:flex;flex-direction:column;gap:8px}
+.bubble img{max-width:220px;width:100%;border-radius:10px;display:block}
+.quote{align-self:flex-start;border:2px solid var(--accent);background:var(--accent-soft);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;max-width:85%}
+.quote.mine{align-self:flex-end}
+.sys{align-self:center;text-align:center;font-size:12px;color:var(--muted);max-width:90%}
+.chip.cat{display:inline-flex;align-items:center}
+.chip.cat .cdot{width:8px;height:8px;border-radius:50%;background:var(--cat);display:inline-block;margin-right:6px}
+.chip.cat[aria-pressed="true"]{background:var(--cat);border-color:var(--cat);color:#fff}
+.chip.cat[aria-pressed="true"] .cdot{background:#fff}
+.avatar{background:color-mix(in srgb, var(--cat, var(--accent)) 15%, var(--surface));color:var(--cat, var(--accent))}
+.card[data-pro]{background:color-mix(in srgb, var(--cat) 10%, var(--surface));border-color:color-mix(in srgb, var(--cat) 28%, var(--surface))}
+button.card[data-pro]:hover{border-color:var(--cat);background:color-mix(in srgb, var(--cat) 14%, var(--surface))}
+.card[data-pro] .avatar{background:color-mix(in srgb, var(--cat) 22%, var(--surface))}
+.card[data-pro] .next{color:color-mix(in srgb, var(--cat) 75%, var(--ink))}
+.catname{color:var(--cat);font-weight:700}
+.here{border-left:4px solid var(--cat)}.here b{color:var(--cat)}
+.dot.A,.dot.B,.dot.C{background:transparent;border:2px solid var(--muted)}
+.ag-box.A,.ag-box.B,.ag-box.C{border-left-color:var(--muted)}
+.avatar.lg{width:50px;height:50px;font-size:17px;border-radius:16px}
+.avatar.xl{width:72px;height:72px;font-size:24px;border-radius:22px}
+.vbadge{width:16px;height:16px;color:#1F7AE0;vertical-align:-2px;margin-left:5px;flex:none}
+.pricefrom{font-size:12.5px;color:var(--muted);white-space:nowrap}.pricefrom b{color:var(--ink);font-size:14px}
+.herebadge{font-size:11.5px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:1px 8px}
+.avail{display:flex;align-items:center;gap:8px;border-radius:10px;padding:7px 10px;background:color-mix(in srgb, var(--surface) 70%, transparent);font-size:13.5px}
+.avail .lbl{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+.avail.today b{color:var(--good)} .avail.none b{color:var(--muted);font-weight:600}
+.chips.filters .chip.f[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.profhead{display:flex;gap:14px;align-items:center}
+.verif{display:flex;gap:8px;align-items:flex-start;font-size:13px;background:#E8F1FC;color:#174A85;border-radius:12px;padding:9px 11px}
+.verif .vbadge{margin:1px 0 0}
+.portfolio{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.portfolio .ph{aspect-ratio:1;border-radius:10px;background:linear-gradient(var(--a), color-mix(in srgb, var(--cat) 55%, #fff), color-mix(in srgb, var(--cat) 20%, #fff));display:flex;align-items:flex-end;padding:6px}
+.portfolio .ph span{font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.svclist{display:flex;flex-direction:column;gap:6px}
+.svcrowbtn{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px}
+.svcrowbtn span span.sub{display:block}.svcrowbtn .go{font-size:13px;font-weight:700;color:var(--accent)}
+.svcrowbtn:hover{border-color:var(--accent)}
+.review{border-top:1px solid var(--line);padding:10px 0;display:flex;flex-direction:column;gap:4px}
+.stepper{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;counter-reset:st}
+.stepper li{counter-increment:st;font-size:11px;font-weight:600;color:var(--muted);text-align:center;border-top:3px solid var(--line);padding-top:5px}
+.stepper li.done{border-color:var(--accent);color:var(--accent)} .stepper li.on{border-color:var(--ink);color:var(--ink)}
+.picked{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--surface-2);border-radius:12px;padding:9px 12px;font-size:14px}
+.link{border:0;background:none;color:var(--accent);font-weight:700;padding:0}
+.slot:disabled{opacity:.4}
+.confirmcard{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.kv{display:flex;justify-content:space-between;font-size:14px;border-top:1px solid var(--line);padding-top:7px}.kv span{color:var(--muted)}
+.kvrow{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13.5px;font-variant-numeric:tabular-nums}
+.card.hist{border-left:4px solid var(--cat)}
+.demo-actions{opacity:.8}
+.seg{display:flex;gap:4px;background:var(--surface-2);border-radius:12px;padding:4px}
+.seg.scroll{overflow-x:auto;scrollbar-width:none}
+.seg button{flex:1;border:0;background:none;border-radius:9px;padding:8px 10px;font-weight:700;font-size:13px;color:var(--muted);white-space:nowrap}
+.seg button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.seg .n{font-size:11px;background:var(--line);border-radius:999px;padding:0 6px;margin-left:2px}
+.stars.big button{width:48px;height:46px;font-size:24px;color:var(--line)} .stars.big button.on{color:var(--star)}
+.stats.three{grid-template-columns:repeat(3,1fr)}
+.money{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mt{border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:3px}
+.mt b{font-family:var(--font-display);font-size:21px;font-variant-numeric:tabular-nums}
+.mt .lbl{font-size:12px;font-weight:700}
+.mt.est{border:1.5px dashed var(--line);background:var(--surface)}
+.mt.rec{background:var(--accent-soft)} .mt.rec .lbl,.mt.rec b{color:var(--accent)}
+details summary{cursor:pointer;font-size:13.5px;font-weight:600}
+.pilot{background:var(--accent-soft);color:var(--accent);border-radius:12px;padding:9px 11px;font-size:13.5px}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.plancard{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:4px}
+.plancard.sel{border:2px solid var(--accent)}
+.plancard .big{font-family:var(--font-display);font-size:24px;font-weight:700}
+.plancard .calc{font-size:13px;margin:4px 0}
+.legend.cal i{width:16px;height:12px;border-radius:3px;display:inline-block;border:1px solid var(--line)}
+.lg-b{background:var(--surface);border-left:4px solid var(--accent)!important}
+.lg-f{background:transparent;border-style:dashed!important}
+.lg-t{background:repeating-linear-gradient(135deg,var(--surface-2) 0 3px,var(--surface) 3px 6px)}
+.lg-x{background:var(--ink);opacity:.55}
+.ag-box.booking{border-left:5px solid var(--accent)}
+.ag-box.free{flex-direction:row;justify-content:space-between;align-items:center}
+.ag-box.block{flex-direction:row;justify-content:space-between;align-items:center;background:color-mix(in srgb, var(--ink) 10%, var(--surface));border-left:5px solid var(--ink);font-size:13px;font-weight:600}
+.card.off{opacity:.55}
+@media (max-width:380px){ .stats.three{grid-template-columns:repeat(2,1fr)} .money,.plans{grid-template-columns:1fr} }
+@media (prefers-reduced-motion: no-preference){ .sheet{animation:up .22s ease-out} @keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}} }
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<script>
+/* ---------- Datos de ejemplo ---------- */
+const REC = { A:{name:'Parque das Torres', torres:12}, B:{name:'Residencial Jardim', torres:6}, C:{name:'Vista Verde', torres:8} };
+let TRAVEL = { AB:15, AC:20, BC:15 };
+const T = (a,b) => a===b ? 0 : TRAVEL[[a,b].sort().join('')];
+const NOW = 9*60; // hora simulada de la demo: hoy 9:00
+const DAYS = 15; // días visibles en la agenda (hoy + 14)
+const DAYLIST = Array.from({length:DAYS},(_,i)=>i);
+const PAST = 30; // días de historial simulado
+const ME = { torre:'4', apto:'82' };
+let ORDERS = []; let oid = 1; let newPro = 0;
+
+const PRIMARY = ['Uñas','Peluquería','Masajes','Depilación','Maquillaje'];
+const MORE = ['Casa y reparaciones','Comida','Mascotas','Clases','Otros'];
+const CATS = ['Todas', ...PRIMARY, ...MORE];
+const CATC = { 'Uñas':'#D14D86', 'Peluquería':'#8152D1', 'Masajes':'#178A82', 'Depilación':'#E06A3B', 'Maquillaje':'#4F6BD8',
+  'Casa y reparaciones':'#4D8F2B', 'Comida':'#C98317', 'Mascotas':'#7A7A2E', 'Clases':'#8A6A3D', 'Otros':'#6F675C' };
+const ATTRS = ['Puntual','Buen resultado','Amable','Limpieza y orden','Buena relación calidad-precio'];
+const CLIENTS = ['Helena (torre 3)','Paulo (torre 7)','Marina (torre 1)','Sérgio (torre 10)','Clara (torre 5)','Diego (torre 2)','Luísa (torre 9)',
+  'Renata (torre 6)','Tiago (torre 11)','Aline (torre 8)','Bruno (torre 12)','Carla (torre 4)','Vítor (torre 3)','Sofia (torre 1)'];
+
+const PROS = [
+ {id:'p1',name:'Camila Souza',cat:'Uñas',plan:'pro',rec:['A','B'],pref:['A'],start:480,end:1080,exp:9,verified:true,via:'documento de identidad y entrevista en persona',portfolio:4,rN:48,rAvg:4.9,cumplidas:118,faltas:[{d:12,j:false}],
+  svc:[['Manicura',45,45],['Pedicura',50,50],['Manicura y pedicura',90,85]],bio:'Manicura y pedicura a domicilio. Llevo todo el material esterilizado. Mañanas en Parque das Torres y tardes en Residencial Jardim.'},
+ {id:'p2',name:'Juliana Lima',cat:'Uñas',plan:'pro',rec:['A','C'],pref:['C'],start:540,end:1140,exp:4,verified:false,portfolio:6,rN:21,rAvg:4.6,cumplidas:56,faltas:[{d:5,j:false},{d:20,j:false}],
+  svc:[['Manicura en gel',60,70],['Manicura',45,40],['Nail art',75,90]],bio:'Especialista en gel y nail art. Diseños personalizados.'},
+ {id:'p3',name:'Rafael Costa',cat:'Peluquería',plan:'pro',rec:['A','B','C'],pref:['A','B'],start:480,end:1080,exp:8,verified:true,via:'documento de identidad y entrevista en persona',portfolio:3,rN:63,rAvg:4.8,cumplidas:240,faltas:[],
+  svc:[['Corte de hombre',30,45],['Corte y barba',45,65],['Corte infantil',30,35]],bio:'Barbero a domicilio. Cortes clásicos y degradados, también para niños.'},
+ {id:'p4',name:'Bruna Alves',cat:'Peluquería',plan:'pro',rec:['B','C','A'],pref:['B'],start:540,end:1080,exp:12,verified:true,via:'documento de identidad y entrevista en persona',portfolio:5,rN:35,rAvg:4.7,cumplidas:97,faltas:[{d:28,j:false}],
+  svc:[['Corte de mujer',60,90],['Brushing',45,60],['Coloración',120,180]],bio:'Corte, color y peinados para eventos. Doce años en salón antes de trabajar a domicilio.'},
+ {id:'p5',name:'Patrícia Gomes',cat:'Masajes',plan:'pro',rec:['A'],pref:['A'],start:600,end:1140,exp:6,verified:false,portfolio:0,rN:3,rAvg:5.0,cumplidas:4,faltas:[],nuevo:true,
+  svc:[['Masaje relajante',60,120],['Masaje descontracturante',75,150]],bio:'Masoterapeuta. Lleva camilla propia. Nueva en Cerquita.'},
+ {id:'p6',name:'Fernanda Rocha',cat:'Depilación',plan:'pro',rec:['C','A'],pref:['C'],start:540,end:1080,exp:7,verified:true,via:'documento de identidad y entrevista en persona',portfolio:0,rN:19,rAvg:4.4,cumplidas:45,faltas:[{d:7,j:false}],
+  svc:[['Piernas completas',45,70],['Axilas',20,30],['Ingles',30,45]],bio:'Depilación con cera tibia y material desechable.'},
+ {id:'p7',name:'Mariana Lopes',cat:'Maquillaje',plan:'pro',rec:['A','B'],pref:['A'],start:540,end:1200,exp:5,verified:true,via:'documento de identidad y entrevista en persona',portfolio:6,rN:12,rAvg:4.9,cumplidas:30,faltas:[],
+  svc:[['Maquillaje social',60,120],['Maquillaje de novia',90,250],['Clase de automaquillaje',90,150]],bio:'Maquillaje para eventos, bodas y sesiones de fotos.'},
+ {id:'p8',name:'Marcos Pereira',cat:'Casa y reparaciones',plan:'pro',rec:['A','B','C'],pref:['A'],start:480,end:1080,exp:15,verified:true,via:'documento de identidad y entrevista en persona',portfolio:2,rN:40,rAvg:4.5,cumplidas:88,faltas:[{d:3,j:false},{d:9,j:false}],
+  svc:[['Visita técnica',60,80],['Instalar lámpara',45,60],['Fontanería',90,120]],bio:'Electricidad, fontanería y pequeñas reparaciones.'},
+ {id:'p9',name:'Ana Ribeiro',cat:'Casa y reparaciones',plan:'pro',rec:['A','B'],pref:['A'],start:480,end:1080,exp:10,verified:false,portfolio:0,rN:27,rAvg:4.8,cumplidas:70,faltas:[],
+  svc:[['Limpieza 3 horas',180,150],['Limpieza 4 horas',240,190]],bio:'Limpieza de pisos y planchado.'},
+ {id:'p10',name:'Beatriz Nunes',cat:'Comida',type:'encargo',plan:'pro',rec:['A','B','C'],pref:['A'],start:480,end:1080,exp:6,verified:true,via:'documento de identidad y entrevista en persona',portfolio:6,rN:31,rAvg:4.9,cumplidas:64,faltas:[],cap:3,minDays:2,
+   svc:[['Tarta personalizada',0,120],['Caja de bombones',0,48]],
+   menu:[{name:'Tarta personalizada',opts:[['Tamaño',[['1 piso · 15 raciones',120],['2 pisos · 30 raciones',220],['3 pisos · 50 raciones',360]]],['Masa',[['Chocolate',0],['Vainilla',0],['Zanahoria',0]]],['Relleno',[['Brigadeiro',0],['Doce de leite',0],['Frutos rojos',20]]],['Cobertura',[['Chantilly',0],['Ganache',15],['Fondant',40]]]]},
+         {name:'Caja de bombones',opts:[['Tamaño',[['12 unidades',48],['24 unidades',90]]],['Sabores',[['Surtidos',0],['Solo trufa',6],['Frutos secos',10]]]]}],
+   bio:'Tartas personalizadas y bombones artesanales por encargo. Te lo dejo en tu portería.'},
+ {id:'p11',name:'Lucas Martins',cat:'Clases',plan:'pro',rec:['A','C'],pref:['A'],start:840,end:1200,exp:3,verified:false,portfolio:0,rN:14,rAvg:4.9,cumplidas:52,faltas:[],
+  svc:[['Matemáticas',60,70],['Inglés',60,70]],bio:'Clases de refuerzo para primaria y secundaria.'}
+];
+PROS.forEach((p,i)=>{ p.rSum = Math.round(p.rAvg*p.rN*10)/10; p.estado='activo'; p.future=null; p.oldClients = CLIENTS.filter((c,j)=>(i+j)%3===0); });
+
+let seed = 11;
+const rnd = () => { seed = (seed*16807) % 2147483647; return (seed-1)/2147483646; };
+const pick = a => a[Math.floor(rnd()*a.length)];
+let BOOK = []; let bid = 1;
+PROS.filter(p=>p.type!=='encargo').forEach(p=>{
+  for(let d=-PAST; d<DAYS; d++){
+    if(rnd()<0.15) continue;
+    let t = p.start + Math.floor(rnd()*3)*30, prevEnd=null, prevRec=null;
+    const n = 1 + Math.floor(rnd()*3);
+    for(let i=0;i<n;i++){
+      const s = pick(p.svc);
+      const rec = rnd()<0.7 ? pick(p.pref) : pick(p.rec);
+      if(prevEnd!==null) t = prevEnd + T(prevRec,rec) + Math.floor(rnd()*4)*30;
+      t = Math.ceil(t/15)*15;
+      if(t + s[1] > p.end) break;
+      const past = d<0 || (d===0 && t+s[1]<=NOW);
+      let st = 'confirmada';
+      if(past){ const r = rnd(); st = r<0.9 ? 'completada' : r<0.95 ? 'ausente' : 'cancelada'; }
+      BOOK.push({id:bid++,pro:p.id,day:d,start:t,end:t+s[1],rec,svc:s[0],price:s[2],client:pick(CLIENTS),mine:false,st,
+        conf:d<=0?true:(d===1?rnd()>0.35:false),paid:st==='completada' && rnd()<0.75});
+      prevEnd = t+s[1]; prevRec = rec;
+    }
+  }
+});
+// Historial del vecino de la demo
+BOOK.push({id:bid++,pro:'p1',day:-6,start:600,end:645,rec:'A',svc:'Manicura',price:45,client:'Tú',mine:true,st:'completada',conf:true,paid:true});
+BOOK.push({id:bid++,pro:'p3',day:-13,start:660,end:690,rec:'A',svc:'Corte de hombre',price:45,client:'Tú',mine:true,st:'completada',conf:true,paid:true});
+
+BOOK = BOOK.filter(b=>b.mine || !BOOK.some(m=>m.mine && m.pro===b.pro && m.day===b.day && b.start < m.end+T(m.rec,b.rec) && m.start < b.end+T(b.rec,m.rec)));
+// En los datos de ejemplo, las ausencias se concentran en dos vecinos para que se note la diferencia
+BOOK.filter(b=>b.st==='ausente' && !b.mine).forEach((b,i)=>{ b.client = i%3===2 ? 'Aline (torre 8)' : 'Tiago (torre 11)'; });
+// Reseñas, siempre ligadas a una cita completada
+const RTXT = ['Muy puntual y cuidadosa. Repetiré.','Buen trabajo y precio justo.','Muy amable, llegó a la hora y lo dejó todo recogido.','Quedé muy contenta con el resultado.','Rápido y profesional.','Todo perfecto, muy recomendable.'];
+let REVIEWS = []; let rvid = 1;
+PROS.forEach(p=>{
+  BOOK.filter(b=>b.pro===p.id && b.st==='completada' && !b.mine).slice(-3).forEach((b,i)=>{
+    REVIEWS.push({id:rvid++,pro:p.id,booking:b.id,client:b.client,day:b.day,stars:i===1&&p.rAvg<4.7?4:5,text:pick(RTXT),attrs:[pick(ATTRS)],hidden:false}); b.rated=true;
+  });
+});
+{ const b = BOOK.find(x=>x.mine && x.pro==='p1'); REVIEWS.push({id:rvid++,pro:'p1',booking:b.id,client:'Tú',day:b.day,stars:5,text:'Muy cuidadosa con todo.',attrs:['Puntual','Buen resultado'],hidden:false}); b.rated=true; }
+
+[[3,'Tarta personalizada','2 pisos · 30 raciones, Chocolate, Brigadeiro, Ganache',235,'confirmado','Clara (torre 5)'],[4,'Caja de bombones','24 unidades, Surtidos',90,'confirmado','Diego (torre 2)'],[4,'Tarta personalizada','1 piso · 15 raciones, Vainilla, Frutos rojos, Chantilly',140,'confirmado','Luísa (torre 9)'],[4,'Tarta personalizada','3 pisos · 50 raciones, Zanahoria, Doce de leite, Fondant',400,'confirmado','Paulo (torre 7)']]
+  .forEach(([day,item,desc,price,st,client])=>ORDERS.push({id:oid++,pro:'p10',item,desc,day,ent:'Entrega en mi portería',price,st,mine:false,client,chat:[]}));
+
+/* ---------- Lógica ---------- */
+const hm = m => String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const today = new Date();
+function dayLabel(i, long){
+  if(i===0) return 'Hoy'; if(i===1) return 'Mañana'; if(i===-1) return 'Ayer';
+  const d = new Date(today); d.setDate(today.getDate()+i);
+  return d.toLocaleDateString('es-ES', long?{weekday:'long',day:'numeric',month:'short'}:{weekday:'short',day:'numeric'});
+}
+const proById = id => PROS.find(p=>p.id===id);
+const active = (p,day) => BOOK.filter(b=>b.pro===p.id && b.day===day && b.st!=='cancelada' && !(S.sheet && S.sheet.resched===b.id)).sort((a,b)=>a.start-b.start);
+const faltas30 = p => p.faltas.filter(f=>!f.j && f.d<=30).length;
+const suspended = p => faltas30(p) >= 3;
+const reliability = p => { const f = p.faltas.filter(x=>!x.j).length; return (p.cumplidas+f) ? p.cumplidas/(p.cumplidas+f) : 1; };
+const avgRating = p => p.rN ? p.rSum/p.rN : 0;
+const relTxt = p => (p.cumplidas + p.faltas.filter(x=>!x.j).length) ? `${Math.round(reliability(p)*100)}% ${p.type==='encargo'?'encargos entregados':'citas completadas'}` : 'Sin citas aún';
+const bayes = p => (5*4.5 + p.rSum)/(5 + p.rN);
+const visible = p => !suspended(p) && p.estado==='activo';
+
+function evalSlot(p, day, t, dur, rec){
+  if(day===0 && t < NOW) return {ok:false, kind:'pasado'};
+  const bs = active(p,day);
+  for(const b of bs){ if(t < b.end && t+dur > b.start) return {ok:false, kind:b.block?'bloqueado':'ocupado', b}; }
+  for(const b of bs){
+    if(b.block) continue;
+    if(b.end <= t){ const need = b.end + T(b.rec,rec); if(need > t) return {ok:false, kind:'viaje', b, dir:'antes', need}; }
+    else if(b.start >= t+dur){ const need = t + dur + T(rec,b.rec); if(need > b.start) return {ok:false, kind:'viaje', b, dir:'despues', need}; }
+  }
+  return {ok:true};
+}
+function nextSlot(p, rec, from=0, to=DAYS-1){
+  if(p.type==='encargo') return null;
+  const dur = Math.min(...p.svc.map(s=>s[1]));
+  for(let d=from; d<=to; d++) for(let t=p.start; t+dur<=p.end; t+=15){ if(evalSlot(p,d,t,dur,rec).ok) return {d,t}; }
+  return null;
+}
+function score(p, rec){
+  const r = bayes(p)/5, f = reliability(p);
+  const ns = nextSlot(p, rec);
+  let av = 0.3;
+  if(ns){ const mins = ns.d*1440 + ns.t - NOW; av = Math.max(0, 1 - mins/(3*1440)); }
+  const px = worksHere(p) ? 1 : 0.6;
+  const boost = p.nuevo ? 5 : 0;
+  const total = 100*(0.4*r + 0.3*f + 0.2*av + 0.1*px) + boost;
+  return {total, r, f, av, px, boost, ns};
+}
+// "Ya viene a mi recinto": es uno de sus recintos habituales o hoy ya tiene citas aquí
+const worksHere = p => p.pref.includes(S.rec) || BOOK.some(b=>b.pro===p.id && !b.block && b.rec===S.rec && b.day===0 && b.st!=='cancelada');
+function hereToday(p){
+  const bs = active(p,0).filter(b=>!b.block && b.rec===S.rec); if(!bs.length) return null;
+  const ns = nextSlot(p, S.rec, 0, 0); if(!ns) return null;
+  return {until: Math.max(...bs.map(b=>b.end)), ns};
+}
+function proStats(p){
+  const own = BOOK.filter(b=>b.pro===p.id && !b.block)
+    .concat(ORDERS.filter(o=>o.pro===p.id && o.st==='entregado').map(o=>({client:o.mine?'Tú':o.client, day:Math.min(o.day,0), st:'completada', price:o.price, paid:true})));
+  const win = own.filter(b=>b.day>=-29 && (b.day<0 || b.st!=='confirmada'));
+  const done = win.filter(b=>b.st==='completada'), abs = win.filter(b=>b.st==='ausente');
+  const first = {}; own.filter(b=>b.st==='completada').forEach(b=>{ if(!(b.client in first) || b.day<first[b.client]) first[b.client]=b.day; });
+  const clients = [...new Set(done.map(b=>b.client))];
+  const nuevos = clients.filter(c=>!p.oldClients.includes(c) && first[c]>=-29);
+  const booked = done.concat(abs).reduce((a,b)=>a+b.price,0);
+  const received = done.filter(b=>b.paid).reduce((a,b)=>a+b.price,0);
+  const unpaid = done.filter(b=>!b.paid);
+  const up = own.filter(b=>b.st==='confirmada' && b.day>=0 && b.day<7);
+  const rate = (done.length+abs.length+faltas30(p)) ? done.length/(done.length+abs.length+faltas30(p)) : 1;
+  return {reservas:win.filter(b=>b.st!=='cancelada').length, done:done.length, nuevos:nuevos.length, recurrentes:clients.length-nuevos.length, booked, received, unpaid, up:up.length, upValue:up.reduce((a,b)=>a+b.price,0), rate};
+}
+
+// Historial del vecino con todos los profesionales: lo ve el profesional antes de ir
+function clientRel(b){
+  const hist = BOOK.filter(x=>!x.block && (b.mine ? x.mine : x.client===b.client) && x.day<=0 && (x.st==='completada'||x.st==='ausente'));
+  const done = hist.filter(x=>x.st==='completada').length, abs = hist.length-done;
+  if(!hist.length) return '<span class="pill">Primera cita en Cerquita</span>';
+  return `<span class="pill ${abs>=2?'warn':abs===0?'good':''}">${done} ${done===1?'cita':'citas'} · ${abs} ${abs===1?'ausencia':'ausencias'}</span>`;
+}
+/* ---------- Estado ---------- */
+const S = { user:null, reg:null, tab:'explorar', rec:'A', cat:'Todas', q:'', when:'any', near:false, more:false, explain:false, sheet:null, review:null, mineTab:'prox', adminTab:'resumen', proView:'p1', proDay:0 };
+let toastTimer;
+function toast(msg){
+  document.querySelector('.toast')?.remove();
+  const el = document.createElement('div'); el.className='toast'; el.setAttribute('role','status'); el.textContent=msg;
+  document.body.appendChild(el); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.remove(), 3400);
+}
+const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const initials = n => n.replace(/\s*\(.*\)/,'').split(' ').filter(Boolean).map(x=>x[0]).slice(0,2).join('').toUpperCase();
+const recBadges = recs => recs.map(r=>`<span class="rec"><span class="dot ${r}"></span>${REC[r].name}</span>`).join('');
+const stars = p => p.rN ? `<span class="star">★ ${avgRating(p).toFixed(1)}</span> (${p.rN} ${p.rN===1?'reseña':'reseñas'})` : 'Sin reseñas';
+const VB = `<svg class="vbadge" viewBox="0 0 20 20" aria-label="Verificado" role="img"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M6 10.5l2.5 2.5L14 7.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const starRow = n => `<span class="star">${'★'.repeat(n)}<span style="opacity:.25">${'★'.repeat(5-n)}</span></span>`;
+
+/* ---------- Iconos ---------- */
+const IC = {
+  explorar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+  reservas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  profesional:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+  admin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/></svg>'
+};
+
+/* ---------- Registro ---------- */
+const inp = (k,label,type,val,ph) => `<label class="field"><span>${label}</span><input data-k="${k}" type="${type}" value="${esc(val||'')}" placeholder="${esc(ph||'')}"></label>`;
+function collect(app){
+  const d = S.reg.d;
+  app.querySelectorAll('[data-k]').forEach(el=>{ d[el.dataset.k] = el.type==='checkbox' ? el.checked : el.value; });
+  d.svc = d.svc.map((s,i)=>[d['s'+i+'n'] ?? s[0], d['s'+i+'m'] ?? s[1], d['s'+i+'p'] ?? s[2]]);
+  if('r_A' in d) d.rec = Object.keys(REC).filter(r=>d['r_'+r]);
+}
+function phoneBlock(d){
+  return `${inp('tel','Teléfono','tel',d.tel,'(11) 9 0000-0000')}
+    ${d.sent ? inp('code','Código recibido por SMS (en la demo: 1234)','text',d.code,'0000') : '<button type="button" class="btn small ghost" id="send">Enviar código por SMS</button>'}`;
+}
+const phoneOk = d => (d.tel||'').replace(/\D/g,'').length >= 10 && d.sent && d.code === '1234';
+function regShell(app, title, sub, body, steps){
+  const d = S.reg.d;
+  app.innerHTML = `<div class="welcome" style="justify-content:flex-start">
+    <button class="btn small ghost" id="back" style="align-self:flex-start">← Atrás</button>
+    ${steps?`<div class="progress" aria-label="Paso ${S.reg.step} de ${steps}">${Array.from({length:steps},(_,i)=>`<i class="${i<S.reg.step?'on':''}"></i>`).join('')}</div><p class="note" style="margin:0">Paso ${S.reg.step} de ${steps}</p>`:''}
+    <div><h2>${title}</h2><p class="sub">${sub}</p></div>
+    <form id="regForm" class="list" novalidate>${body}
+      ${d.err?`<div class="err" role="alert">${d.err}</div>`:''}
+      <button class="btn" type="submit" id="next">${S.reg.btn}</button></form></div>`;
+  app.querySelector('#back').onclick = () => { collect(app); d.err=''; if(S.reg.step>1 && S.reg.role==='pro') S.reg.step--; else S.reg=null; render(); };
+  const sd = app.querySelector('#send'); if(sd) sd.onclick = () => { collect(app); if((d.tel||'').replace(/\D/g,'').length<10){ d.err='Escribe un teléfono válido con el DDD, por ejemplo (11) 9 8765-4321.'; } else { d.sent=true; d.err=''; toast('Código enviado (en la demo es 1234).'); } render(); };
+}
+
+function renderRegVecino(app){
+  const d = S.reg.d; S.reg.btn = 'Crear cuenta';
+  regShell(app,'Crea tu cuenta','Menos de un minuto. Tu apartamento solo lo verá el profesional con el que tengas una cita confirmada.',
+   `${inp('name','Nombre','text',d.name,'Tu nombre')}${phoneBlock(d)}
+    <label class="field"><span>Recinto donde vives</span><select data-k="rec1">${Object.keys(REC).map(k=>`<option value="${k}" ${d.rec1===k?'selected':''}>${REC[k].name}</option>`).join('')}</select></label>
+    <div class="row" style="flex-wrap:nowrap">${inp('torre','Torre','text',d.torre,'4')}${inp('apto','Apartamento','text',d.apto,'82')}</div>
+    <label class="checks"><span style="display:flex;gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" data-k="lgpd" ${d.lgpd?'checked':''}>Acepto las condiciones de uso y la política de privacidad (LGPD)</span></label>`);
+  app.querySelector('#regForm').onsubmit = e => { e.preventDefault(); collect(app);
+    const miss = !d.name?'Escribe tu nombre.':!phoneOk(d)?'Verifica tu teléfono con el código.':!d.torre||!d.apto?'Indica tu torre y apartamento.':!d.lgpd?'Tienes que aceptar las condiciones.':'';
+    if(miss){ d.err=miss; render(); return; }
+    S.rec = d.rec1 || 'A'; ME.torre = d.torre; ME.apto = d.apto; S.user = {role:'vecino', name:d.name}; S.reg = null; S.tab='explorar';
+    toast(`Bienvenido, ${d.name.split(' ')[0]}. Ves a los profesionales de ${REC[S.rec].name}.`); render(); };
+}
+
+function renderRegPro(app){
+  const d = S.reg.d, st = S.reg.step; let title, sub, body;
+  const hours = Array.from({length:29},(_,i)=>420+i*30);
+  if(st===1){ title='Tus datos'; sub='Lo usamos solo para verificar tu identidad. El CPF no lo ve nadie.';
+    body = `${inp('name','Nombre y apellido','text',d.name,'Como quieres que te vean')}${phoneBlock(d)}${inp('doc','CPF o CNPJ del MEI','text',d.doc,'000.000.000-00')}`; }
+  if(st===2){ title='Tus servicios'; sub='Indica cuánto dura cada uno: la agenda lo usa para calcular tus huecos.';
+    body = `<label class="field"><span>Categoría</span><select data-k="cat">${CATS.slice(1).map(c=>`<option ${d.cat===c?'selected':''}>${c}</option>`).join('')}</select></label>
+      ${d.svc.map((s,i)=>`<div class="svcrow">${inp('s'+i+'n','Servicio','text',s[0],'Manicura')}${inp('s'+i+'m','Min','number',s[1],'45')}${inp('s'+i+'p','R$','number',s[2],'45')}
+        ${d.svc.length>1?`<button type="button" class="close" data-del="${i}" aria-label="Quitar servicio">×</button>`:'<span></span>'}</div>`).join('')}
+      <button type="button" class="btn small ghost" id="addSvc" style="align-self:flex-start">+ Añadir servicio</button>`; }
+  if(st===3){ title='Dónde y cuándo trabajas'; sub='Solo te verán los vecinos de los recintos que marques.';
+    body = `<div class="checks">${Object.keys(REC).map(k=>`<label><input type="checkbox" data-k="r_${k}" ${d.rec.includes(k)?'checked':''}><span class="dot ${k}"></span>${REC[k].name}</label>`).join('')}</div>
+      <div class="row" style="flex-wrap:nowrap">
+        <label class="field" style="flex:1"><span>Empiezo a las</span><select data-k="start">${hours.map(h=>`<option value="${h}" ${+d.start===h?'selected':''}>${hm(h)}</option>`).join('')}</select></label>
+        <label class="field" style="flex:1"><span>Termino a las</span><select data-k="end">${hours.map(h=>`<option value="${h}" ${+d.end===h?'selected':''}>${hm(h)}</option>`).join('')}</select></label></div>`; }
+  if(st===4){ title='Tu perfil'; sub='Cuenta en dos frases qué haces. En la app real también podrás subir fotos de tus trabajos.';
+    body = `<label class="field"><span>Descripción</span><textarea data-k="bio" rows="4" placeholder="Ej.: Manicura a domicilio desde hace 5 años. Llevo todo el material.">${esc(d.bio||'')}</textarea></label>`; }
+  if(st===5){ title='Revisa y envía'; sub='Durante el piloto Cerquita es gratis. No te pedimos tarjeta ni ningún pago.';
+    body = `<div class="section"><b>${esc(d.name)}</b><span class="sub">${esc(d.cat)} · ${d.rec.map(r=>REC[r].name).join(', ')} · ${hm(+d.start)} a ${hm(+d.end)}</span>
+      <div class="svc">${d.svc.map(s=>`<label><span>${esc(s[0])} <span class="sub">· ${s[1]} min</span></span><span class="price">R$ ${s[2]}</span></label>`).join('')}</div></div>
+      <div class="explain">Después del piloto podrás elegir entre <b>Flex</b> (R$ 10 por cliente nuevo) y <b>Pro</b> (R$ 29 al mes, clientes nuevos ilimitados). Ahora no se cobra nada.</div>
+      <p class="note">Revisamos cada perfil antes de publicarlo, normalmente en menos de 24 horas.</p>`; }
+  if(st===6){
+    app.innerHTML = `<div class="welcome"><div class="avatar" style="width:56px;height:56px">✓</div><h2>Perfil enviado a revisión</h2>
+      <p class="sub">Te avisaremos cuando esté publicado. Mientras tanto no apareces en las búsquedas.</p>
+      <button class="btn" id="toAdmin">Aprobarlo como administrador (demo)</button>
+      <button class="btn ghost" id="toPanel">Ver mi panel</button></div>`;
+    app.querySelector('#toAdmin').onclick = () => { S.user={role:'pro'}; S.proView=S.reg.newId; S.reg=null; S.tab='admin'; render(); };
+    app.querySelector('#toPanel').onclick = () => { S.user={role:'pro'}; S.proView=S.reg.newId; S.reg=null; S.tab='profesional'; render(); };
+    return;
+  }
+  S.reg.btn = st===5 ? 'Enviar para revisión' : 'Continuar';
+  regShell(app, title, sub, body, 5);
+  const add = app.querySelector('#addSvc'); if(add) add.onclick = () => { collect(app); d.svc.push(['',45,'']); render(); };
+  app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ collect(app); d.svc.splice(+b.dataset.del,1); d.svc.forEach((s,i)=>{ d['s'+i+'n']=s[0]; d['s'+i+'m']=s[1]; d['s'+i+'p']=s[2]; }); ['n','m','p'].forEach(x=>delete d['s'+d.svc.length+x]); render(); });
+  app.querySelector('#regForm').onsubmit = e => { e.preventDefault(); collect(app);
+    let miss = '';
+    if(st===1) miss = !d.name?'Escribe tu nombre.':!phoneOk(d)?'Verifica tu teléfono con el código.':(d.doc||'').replace(/\D/g,'').length<11?'Escribe tu CPF o el CNPJ de tu MEI.':'';
+    if(st===2) miss = d.svc.some(s=>!s[0]||!(+s[1]>0)||!(+s[2]>0)) ? 'Completa nombre, duración y precio de cada servicio.' : '';
+    if(st===3) miss = !d.rec.length ? 'Marca al menos un recinto.' : (+d.end - +d.start < 60 ? 'El horario tiene que durar al menos 1 hora.' : '');
+    if(miss){ d.err=miss; render(); return; }
+    d.err='';
+    if(st===5){
+      const id='n'+(++newPro);
+      PROS.push({id,name:d.name,cat:d.cat,plan:'pro',verified:false,exp:0,portfolio:0,oldClients:[],future:null,rec:[...d.rec],pref:[...d.rec],start:+d.start,end:+d.end,rN:0,rSum:0,cumplidas:0,faltas:[],nuevo:true,
+        svc:d.svc.map(s=>[s[0],+s[1],+s[2]]),bio:d.bio||'Nuevo en Cerquita.',senales:0,nuevosMes:0,estado:'pendiente'});
+      S.reg.newId=id;
+    }
+    S.reg.step++; render(); };
+}
+
+function renderWelcome(){
+  const app = document.getElementById('app');
+  if(S.reg) return S.reg.role==='vecino' ? renderRegVecino(app) : renderRegPro(app);
+  app.innerHTML = `<div class="welcome">
+    <div class="logo" style="font-size:30px"><i aria-hidden="true"></i>Cerquita</div>
+    <h2 style="font-size:26px">Profesionales de confianza que vienen a tu casa</h2>
+    <p class="sub">Uñas, peluquería, reparaciones y más, de profesionales que ya trabajan en tu recinto.</p>
+    <button class="choice" data-role="vecino"><b>Busco un servicio</b><span>Reserva con profesionales de tu recinto, sin escribir a nadie</span></button>
+    <button class="choice" data-role="pro"><b>Ofrezco servicios</b><span>Consigue clientes en los recintos donde ya trabajas. Gratis durante el piloto</span></button>
+    <button class="btn ghost" id="skip">Ver la demo sin registrarme</button>
+    <p class="note">En la app real habría también «Ya tengo cuenta» para entrar con el teléfono.</p></div>`;
+  app.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{ S.reg={role:b.dataset.role,step:1,d:{svc:[['',45,'']],rec:[],start:480,end:1080,cat:'Uñas',rec1:'A'}}; render(); });
+  app.querySelector('#skip').onclick = () => { S.user={role:'demo'}; render(); };
+}
+
+/* ---------- Encargos (pastelería) ---------- */
+const ORDER_ST = { pendiente:'Esperando presupuesto', presupuestado:'Presupuesto recibido', confirmado:'Encargo confirmado', rechazado:'Presupuesto rechazado', entregado:'Entregado' };
+const orderLoad = (p,d) => ORDERS.filter(o=>o.pro===p.id && o.day===d && (o.st==='confirmado'||o.st==='presupuestado'||o.st==='pendiente'||o.st==='entregado')).length;
+function renderOrderSheet(root,p,sh){
+  if(sh.item===undefined){ sh.item=0; sh.sel={}; sh.oday=null; sh.ent='Entrega en mi portería'; sh.notes=''; }
+  const it = p.menu[sh.item];
+  const price = it.opts.reduce((a,o,i)=>a+o[1][sh.sel[i]||0][1],0);
+  const days = DAYLIST.filter(d=>d>=p.minDays);
+  root.innerHTML = `<div class="overlay" id="ov"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle">
+    <div class="sheet-head"><div class="card-top"><div class="avatar" style="--cat:${CATC[p.cat]}">${initials(p.name)}</div><div style="display:flex;flex-direction:column;gap:3px">
+      <h2 id="shTitle" style="margin:0">${p.name}</h2><div class="meta"><span class="catname" style="--cat:${CATC[p.cat]}">${p.cat}</span><span>${stars(p)}</span><span>${relTxt(p)}</span></div></div></div>
+      <button class="close" id="closeSh" aria-label="Cerrar">×</button></div>
+    <p class="sub" style="margin-top:-6px">${p.bio}</p>
+    ${p.rN?`<span class="pill pro" style="align-self:flex-start">Recomendado por ${Math.max(1,Math.round(p.rN*0.4))} vecinos de ${REC[S.rec].name}</span>`:''}
+    <div class="svc" role="radiogroup" aria-label="Producto">${p.menu.map((m,i)=>`<label><span><input type="radio" name="item" value="${i}" ${i===sh.item?'checked':''}> ${m.name}</span><span class="price">desde R$ ${m.opts[0][1][0][1]}</span></label>`).join('')}</div>
+    ${it.opts.map((o,i)=>`<label class="field"><span>${o[0]}</span><select data-opt="${i}">${o[1].map((c,j)=>`<option value="${j}" ${(sh.sel[i]||0)===j?'selected':''}>${c[0]}${c[1]&&i>0?` (+R$ ${c[1]})`:i===0?` · R$ ${c[1]}`:''}</option>`).join('')}</select></label>`).join('')}
+    <div><h3 style="margin-bottom:6px">¿Para qué día?</h3><p class="note" style="margin:0 0 6px">Antelación mínima de ${p.minDays} días. Hace como máximo ${p.cap} encargos al día.</p>
+      <div class="days">${days.map(d=>{ const full = orderLoad(p,d)>=p.cap; return `<button class="chip" data-oday="${d}" aria-pressed="${sh.oday===d}" ${full?'disabled style="opacity:.45;text-decoration:line-through"':''}>${dayLabel(d)}${full?' · completo':''}</button>`; }).join('')}</div></div>
+    <label class="field"><span>Entrega</span><select id="ent">${['Entrega en mi portería','Recojo en su torre'].map(e=>`<option ${sh.ent===e?'selected':''}>${e}</option>`).join('')}</select></label>
+    <label class="field"><span>Detalles (opcional)</span><textarea id="notes" rows="2" placeholder="Texto de la tarta, temática, colores… Las fotos de referencia las mandas por el chat">${esc(sh.notes)}</textarea></label>
+    ${(()=>{ const revs=REVIEWS.filter(r=>r.pro===p.id && !r.hidden).slice(-2).reverse(); return revs.length?`<div><h3 style="margin-bottom:6px">Reseñas</h3>${revs.map(r=>`<div class="review">${starRow(r.stars)}${r.text?`<p style="margin:4px 0">${esc(r.text)}</p>`:''}<span class="note">${esc(r.client.split(' ')[0])} · ${r.order?'encargo entregado':'cita completada'}</span></div>`).join('')}</div>`:''; })()}
+    <div class="foot"><div class="summary">Precio orientativo: <b>R$ ${price}</b>. ${p.name.split(' ')[0]} te confirmará el precio final en el chat y solo queda encargado cuando aceptes el presupuesto.</div>
+      <button class="btn" id="ask" ${sh.oday===null?'disabled':''}>${sh.oday===null?'Elige un día':'Pedir presupuesto'}</button></div>
+  </div></div>`;
+  const keep = () => { sh.notes = root.querySelector('#notes').value; sh.ent = root.querySelector('#ent').value; };
+  root.querySelector('#closeSh').onclick = () => { S.sheet=null; renderSheet(); };
+  root.querySelector('#ov').onclick = e => { if(e.target.id==='ov'){ S.sheet=null; renderSheet(); } };
+  root.querySelectorAll('input[name="item"]').forEach(r=>r.onchange=()=>{ keep(); sh.item=+r.value; sh.sel={}; renderSheet(); });
+  root.querySelectorAll('[data-opt]').forEach(s=>s.onchange=()=>{ keep(); sh.sel[+s.dataset.opt]=+s.value; renderSheet(); });
+  root.querySelectorAll('[data-oday]').forEach(b=>b.onclick=()=>{ keep(); sh.oday=+b.dataset.oday; renderSheet(); });
+  root.querySelector('#ask').onclick = () => {
+    keep();
+    const desc = it.opts.map((o,i)=>o[1][sh.sel[i]||0][0]).join(', ');
+    const o = {id:oid++, pro:p.id, item:it.name, desc, day:sh.oday, ent:sh.ent, price, st:'pendiente', mine:true, client:'Tú', chat:[]};
+    o.chat.push({from:'me', text:`Hola, quiero ${it.name.toLowerCase()}: ${desc}. Para ${dayLabel(sh.oday,true)} (${sh.ent.toLowerCase()}).${sh.notes?' '+sh.notes:''}`});
+    ORDERS.push(o);
+    S.sheet=null; S.chat={kind:'o',id:o.id}; S.chatAs='me'; render();
+    setTimeout(()=>{ o.chat.push({from:'pro', text:'¡Hola! Me encanta la idea. Si tienes una foto de referencia, mándamela y te paso el presupuesto.'}); if(S.chat&&S.chat.id===o.id&&S.chat.kind==='o') renderSheet(); }, 900);
+  };
+}
+
+function deliver(o){ o.st='entregado'; o.chat.push({sys:`Encargo entregado: ${o.item}.`}); proById(o.pro).cumplidas++; }
+function ordersHTML(p){
+  const os = ORDERS.filter(o=>o.pro===p.id && o.st!=='rechazado').sort((a,b)=>a.day-b.day);
+  const days = [...new Set(os.map(o=>o.day))];
+  return `<p class="note" style="margin:0">Hace como máximo ${p.cap} encargos al día, con ${p.minDays} días de antelación. Cuando un día se llena, los vecinos ya no pueden pedir para ese día.</p>
+    ${days.length?days.map(d=>`<div style="display:flex;flex-direction:column;gap:6px"><div class="row" style="justify-content:space-between"><b>${dayLabel(d,true)}</b><span class="pill ${orderLoad(p,d)>=p.cap?'warn':''}">${orderLoad(p,d)}/${p.cap} encargos</span></div>
+      ${os.filter(o=>o.day===d).map(o=>`<div class="card"><div class="row" style="justify-content:space-between"><span class="name">${o.item} · R$ ${o.price}</span><span class="pill ${o.st==='confirmado'||o.st==='entregado'?'good':''}">${ORDER_ST[o.st]}</span></div>
+        <div class="meta"><span>${o.mine?'Tú (vecino de la demo)':o.client}</span><span>${o.ent}</span></div><div class="note">${esc(o.desc)}</div>
+        <div class="ag-actions"><button class="btn small ${o.st==='confirmado'?'ghost':''}" data-pochat="${o.id}">${o.st==='pendiente'?'Abrir chat y enviar presupuesto':'Chat'}</button>${o.st==='confirmado'?`<button class="btn small" data-deliv="${o.id}">Marcar como entregado</button>`:''}</div></div>`).join('')}</div>`).join('') : '<div class="empty">Todavía no hay encargos.</div>'}`;
+}
+
+function chatTarget(){ return S.chat.kind==='o' ? ORDERS.find(o=>o.id===S.chat.id) : BOOK.find(b=>b.id===S.chat.id); }
+function renderChat(root){
+  const t = chatTarget(), isO = S.chat.kind==='o', p = proById(t.pro);
+  if(!t.chat) t.chat = [];
+  const asMe = S.chatAs==='me';
+  const who = asMe ? p.name : (t.mine?'Tú (vecino de la demo)':t.client);
+  const info = isO ? `${t.item} · ${esc(t.desc)} · ${dayLabel(t.day,true)} · ${t.ent}` : `${t.svc} · ${dayLabel(t.day,true)} · ${hm(t.start)} · ${REC[t.rec].name}`;
+  const lastQ = [...t.chat].reverse().find(m=>m.quote);
+  const quick = isO ? (asMe ? ['¿Puede llevar una vela?','La quiero sin frutos secos','¿A qué hora la traes?'] : ['¡Perfecto, te lo preparo!','¿Me mandas una foto de referencia?','La dejo en tu portería a las 10:00'])
+    : (asMe ? ['¿Qué necesito tener preparado?',`Estoy en la torre ${ME.torre}, apartamento ${ME.apto}`,'¿Puedes venir 15 min más tarde?'] : ['Llego en 10 minutos','¿En qué torre y apartamento?','Estoy en la portería']);
+  const msg = m => {
+    const mine = (m.from==='me')===asMe;
+    if(m.sys) return `<div class="sys">${m.sys}</div>`;
+    if(m.quote) return `<div class="quote ${mine?'mine':''}"><b>Presupuesto: R$ ${m.quote}</b><span class="sub">${t.item} para ${dayLabel(t.day,true)}</span>
+      ${asMe && m===lastQ && t.st==='presupuestado' ? `<div class="ag-actions"><button class="btn small" id="accQ">Aceptar y encargar</button><button class="btn small ghost" id="rejQ">No, gracias</button></div>` : ''}</div>`;
+    if(m.img) return `<div class="bubble ${mine?'mine':''}"><img src="${m.img}" alt="Foto de referencia"></div>`;
+    return `<div class="bubble ${mine?'mine':''}">${esc(m.text)}</div>`;
+  };
+  root.innerHTML = `<div class="chatfull" role="dialog" aria-modal="true" aria-labelledby="chTitle"><div class="chatfull-in">
+    <div class="chat-head"><button class="close" id="closeCh" aria-label="Volver">←</button><div class="avatar" style="width:38px;height:38px;font-size:14px">${initials(asMe?p.name:(t.mine?'Tú':t.client))}</div>
+      <div style="min-width:0"><h2 id="chTitle" style="margin:0;font-size:17px">${esc(who)}</h2><span class="sub">${isO?ORDER_ST[t.st]:'Chat de la reserva'}</span></div></div>
+    <div class="pinned">${info}${isO?` · R$ ${t.price}`:''}</div>
+    <div class="chatlog" id="chatLog"><div class="sys">El chat va ligado a ${isO?'este encargo':'esta reserva'}: no hace falta dar el número de teléfono.</div>${t.chat.map(msg).join('')}</div>
+    <div class="composer">
+      ${isO && !asMe && (t.st==='pendiente'||t.st==='presupuestado') ? `<div class="row" style="flex-wrap:nowrap"><label class="field" style="flex:1"><span>Precio final (R$)</span><input id="qprice" type="number" value="${t.price}"></label><button class="btn small" id="sendQ" style="align-self:flex-end">Enviar presupuesto</button></div>` : ''}
+      ${isO && asMe && t.st==='pendiente' ? `<button class="btn small ghost" id="simQ">Simular presupuesto de ${p.name.split(' ')[0]} (demo)</button>` : ''}
+      <div class="chips">${quick.map(q=>`<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+      <form class="search" id="chatForm"><label class="btn small ghost" for="photo" style="align-self:center">Foto</label><input id="photo" type="file" accept="image/*" hidden>
+        <label for="msg" style="position:absolute;left:-9999px">Mensaje</label><input id="msg" placeholder="Escribe un mensaje" autocomplete="off"><button class="btn small" type="submit">Enviar</button></form>
+    </div></div></div>`;
+  const re = () => renderChat(root);
+  const send = text => {
+    if(!text.trim()) return;
+    t.chat.push({from: asMe?'me':'pro', text}); re();
+    setTimeout(()=>{ if(!S.chat || chatTarget()!==t) return; t.chat.push({from: asMe?'pro':'me', text: asMe?(isO?'¡Apuntado! Lo tengo en cuenta.':'¡Perfecto, apuntado! Nos vemos a la hora de la cita.'):'¡Gracias!'}); re(); }, 900);
+  };
+  const quote = v => { t.chat.push({from:'pro', quote:v}); t.st='presupuestado'; t.price=v; re(); };
+  root.querySelector('#closeCh').onclick = () => { S.chat=null; render(); };
+  root.querySelectorAll('[data-q]').forEach(c=>c.onclick=()=>send(c.dataset.q));
+  root.querySelector('#chatForm').onsubmit = e => { e.preventDefault(); send(root.querySelector('#msg').value); };
+  root.querySelector('#photo').onchange = e => { const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ t.chat.push({from: asMe?'me':'pro', img:r.result}); re(); }; r.readAsDataURL(f); };
+  const sq = root.querySelector('#sendQ'); if(sq) sq.onclick = () => { const v=+root.querySelector('#qprice').value; if(v>0){ quote(v); toast('Presupuesto enviado.'); } };
+  const sim = root.querySelector('#simQ'); if(sim) sim.onclick = () => quote(t.price);
+  const aq = root.querySelector('#accQ'); if(aq) aq.onclick = () => { t.st='confirmado'; t.chat.push({sys:`Encargo confirmado: ${t.item} para ${dayLabel(t.day,true)} por R$ ${t.price}.`}); toast('Encargo confirmado. Lo verás en Mis reservas.'); re(); };
+  const rq = root.querySelector('#rejQ'); if(rq) rq.onclick = () => { t.st='rechazado'; t.chat.push({sys:'Has rechazado el presupuesto.'}); re(); };
+  const log = root.querySelector('#chatLog'); log.scrollTop = log.scrollHeight;
+}
+
+/* ---------- Render ---------- */
+function render(){
+  if(!S.user){ document.getElementById('sheetRoot')?.remove(); renderWelcome(); window.scrollTo(0,0); return; }
+  const app = document.getElementById('app');
+  const tabs = [['explorar','Explorar'],['reservas','Mis reservas'],['profesional','Profesional'],['admin','Admin']];
+  app.innerHTML = `
+  <header>
+    <div class="brand"><div class="logo"><i aria-hidden="true"></i>Cerquita</div><div class="row"><span class="tag">Piloto</span><button class="tag" id="logout" style="background:none;cursor:pointer">Salir</button></div></div>
+    <div class="where"><label for="recSel">Vives en</label>
+      <select id="recSel">${Object.keys(REC).map(k=>`<option value="${k}" ${S.rec===k?'selected':''}>${REC[k].name}</option>`).join('')}</select></div>
+    <div class="demo"><span>Datos de ejemplo · hoy ${hm(NOW)}</span>
+      <label class="switch"><input type="checkbox" id="explain" ${S.explain?'checked':''}>Ver cálculos</label></div>
+  </header>
+  <main id="main"></main>
+  <nav aria-label="Secciones">${tabs.map(([k,l])=>`<button data-tab="${k}" ${S.tab===k?'aria-current="page"':''}>${IC[k]}${l}</button>`).join('')}</nav>
+  <div id="sheetRoot"></div>`;
+  app.querySelector('#logout').onclick = () => { S.user=null; S.sheet=null; S.chat=null; S.review=null; render(); };
+  app.querySelector('#recSel').onchange = e => { S.rec = e.target.value; render(); };
+  app.querySelector('#explain').onchange = e => { S.explain = e.target.checked; render(); };
+  app.querySelectorAll('nav button').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.sheet=null; render(); window.scrollTo(0,0); });
+  ({explorar:renderExplore, reservas:renderMine, profesional:renderPro, admin:renderAdmin})[S.tab]();
+  renderSheet();
+}
+
+/* ---------- Explorar ---------- */
+const WHEN = { any:['Cualquier día',0,DAYS-1], hoy:['Hoy',0,0], manana:['Mañana',1,1], semana:['Esta semana',0,6] };
+function availOf(p){
+  if(p.type==='encargo'){
+    const [,a,b] = WHEN[S.when]; const ok = DAYLIST.some(d=>d>=a && d<=b && d>=p.minDays && orderLoad(p,d)<p.cap);
+    return {ok, txt:`Por encargo · ${p.minDays} días de antelación`, cls:''};
+  }
+  const [,a,b] = WHEN[S.when]; const ns = nextSlot(p, S.rec, a, b);
+  if(!ns) return {ok:false, txt: S.when==='any' ? 'Sin huecos en 2 semanas' : `Sin huecos ${WHEN[S.when][0].toLowerCase()}`, cls:'none'};
+  return {ok:true, ns, txt:`${ns.d===0?'Hoy':ns.d===1?'Mañana':dayLabel(ns.d)} · ${hm(ns.t)}`, cls: ns.d===0?'today':ns.d===1?'tomorrow':''};
+}
+function renderExplore(){
+  const m = document.getElementById('main');
+  const expanded = S.more || MORE.includes(S.cat);
+  const cats = ['Todas', ...PRIMARY, ...(expanded?MORE:[])];
+  m.innerHTML = `
+    <div><h2>¿Qué necesitas?</h2><p class="sub">Profesionales que trabajan en ${REC[S.rec].name}</p></div>
+    <div class="search"><label for="q" style="position:absolute;left:-9999px">Buscar</label>
+      <input id="q" type="search" placeholder="Busca un servicio o un nombre" value="${esc(S.q)}"></div>
+    <div class="chips" role="group" aria-label="Categorías">${cats.map(c=>`<button class="chip cat" data-cat="${c}" aria-pressed="${S.cat===c}" style="--cat:${CATC[c]||'var(--accent)'}">${c!=='Todas'?'<i class="cdot"></i>':''}${c}</button>`).join('')}
+      ${MORE.includes(S.cat)?'':`<button class="chip" id="more">${expanded?'Menos':'Más categorías'}</button>`}</div>
+    <div class="chips filters" role="group" aria-label="Disponibilidad">${Object.entries(WHEN).map(([k,v])=>`<button class="chip f" data-when="${k}" aria-pressed="${S.when===k}">${v[0]}</button>`).join('')}
+      <button class="chip f" id="near" aria-pressed="${S.near}">Ya viene a mi recinto</button></div>
+    <div id="nearby"></div>
+    <div class="sortrow"><span id="count"></span><span class="note">Ordenados por recomendación</span></div>
+    <div class="list" id="list"></div>`;
+  m.querySelector('#q').oninput = e => { S.q = e.target.value; renderList(); };
+  m.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { S.cat = b.dataset.cat; render(); });
+  const mo = m.querySelector('#more'); if(mo) mo.onclick = () => { S.more = !S.more; render(); };
+  m.querySelectorAll('[data-when]').forEach(b => b.onclick = () => { S.when = b.dataset.when; render(); });
+  m.querySelector('#near').onclick = () => { S.near = !S.near; render(); };
+  renderList();
+}
+function renderList(){
+  const q = S.q.trim().toLowerCase();
+  const base = PROS.filter(p => p.rec.includes(S.rec) && visible(p))
+    .filter(p => S.cat==='Todas' || p.cat===S.cat)
+    .filter(p => !q || (p.name+' '+p.cat+' '+p.svc.map(s=>s[0]).join(' ')).toLowerCase().includes(q));
+  const items = base.map(p => ({p, s:score(p,S.rec), a:availOf(p), here:worksHere(p)}))
+    .filter(x => (S.when==='any' || x.a.ok) && (!S.near || x.here))
+    .sort((a,b)=>b.s.total-a.s.total);
+  document.getElementById('count').textContent = `${items.length} ${items.length===1?'profesional':'profesionales'}`;
+  const near = base.map(p=>({p, h:hereToday(p)})).filter(x=>x.h);
+  const N = document.getElementById('nearby');
+  N.innerHTML = near.length ? `<div class="section" style="gap:8px"><h3>Hoy están cerca</h3><p class="note" style="margin:0">Hoy ya trabajan en ${REC[S.rec].name} y les queda un hueco.</p>
+    <div class="days">${near.map(({p,h})=>`<button class="here" style="--cat:${CATC[p.cat]}" data-here="${p.id}"><b>${p.name.split(' ')[0]} · ${p.cat}</b><span>Aquí hasta las ${hm(h.until)}</span><span class="next">Libre a las ${hm(h.ns.t)}</span></button>`).join('')}</div></div>` : '';
+  N.querySelectorAll('[data-here]').forEach(b => b.onclick = () => openPro(b.dataset.here, {step:'hora', day:0}));
+  const L = document.getElementById('list');
+  if(!items.length){ L.innerHTML = `<div class="empty">No hay profesionales con estos filtros en ${REC[S.rec].name}. Prueba con «Cualquier día» u otra categoría.</div>`; return; }
+  L.innerHTML = items.map(({p,s,a,here}) => `
+    <button class="card" data-pro="${p.id}" style="--cat:${CATC[p.cat]}">
+      <div class="card-top"><div class="avatar lg" style="--cat:${CATC[p.cat]}">${initials(p.name)}</div>
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+          <div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><span class="name">${p.name}${p.verified?VB:''}</span><span class="pricefrom">desde <b>R$ ${Math.min(...p.svc.map(x=>x[2]))}</b></span></div>
+          <div class="meta"><span class="catname" style="--cat:${CATC[p.cat]}">${p.cat}</span><span>${stars(p)}</span></div>
+          <div class="meta"><span>${relTxt(p)}</span>${here?'<span class="herebadge">Ya viene a tu recinto</span>':''}${p.nuevo?'<span class="pill good">Nuevo</span>':''}</div>
+        </div></div>
+      <div class="avail ${a.cls}">${a.ok||p.type==='encargo'?'<span class="lbl">'+(p.type==='encargo'?'':'Próximo hueco')+'</span>':''}<b>${a.txt}</b></div>
+      ${S.explain ? `<div class="explain">Puntuación <b>${s.total.toFixed(0)}</b> = valoración ${(40*s.r).toFixed(1)}/40 + fiabilidad ${(30*s.f).toFixed(1)}/30 + disponibilidad ${(20*s.av).toFixed(1)}/20 + cercanía ${(10*s.px).toFixed(1)}/10${s.boost?` + nuevo ${s.boost}`:''}</div>`:''}
+    </button>`).join('');
+  L.querySelectorAll('[data-pro]').forEach(b => b.onclick = () => openPro(b.dataset.pro, {}));
+}
+function openPro(id, o){
+  const p = proById(id);
+  const rec = p.rec.includes(S.rec) ? S.rec : p.rec[0];
+  const ns = nextSlot(p, rec);
+  S.sheet = Object.assign({pro:id, step:'perfil', svc:0, day: ns?ns.d:0, slot:null, rec, rep:0}, o);
+  renderSheet();
+}
+
+/* ---------- Perfil y reserva ---------- */
+function renderSheet(){
+  const root = document.getElementById('sheetRoot');
+  if(!root) return;
+  if(S.chat){ renderChat(root); return; }
+  if(S.review){ renderReview(root); return; }
+  if(!S.sheet){ root.innerHTML=''; return; }
+  const p = proById(S.sheet.pro), sh = S.sheet;
+  if(p.type==='encargo'){ renderOrderSheet(root,p,sh); return; }
+  const svc = p.svc[sh.svc];
+  const steps = ['Servicio','Día y hora','Confirmar'];
+  const cur = sh.step==='perfil'?0:sh.step==='hora'?1:2;
+  const stepper = `<ol class="stepper">${steps.map((s,i)=>`<li class="${i<cur?'done':i===cur?'on':''}">${s}</li>`).join('')}</ol>`;
+  const rb = sh.resched ? BOOK.find(b=>b.id===sh.resched) : null;
+  let body = '';
+  if(sh.step==='perfil'){
+    const revs = REVIEWS.filter(r=>r.pro===p.id && !r.hidden).slice(-3).reverse();
+    body = `
+      <div class="profhead"><div class="avatar xl" style="--cat:${CATC[p.cat]}">${initials(p.name)}</div>
+        <div style="display:flex;flex-direction:column;gap:4px;min-width:0"><h2 id="shTitle" style="margin:0">${p.name}${p.verified?VB:''}</h2>
+          <div class="meta"><span class="catname" style="--cat:${CATC[p.cat]}">${p.cat}</span>${p.exp?`<span>${p.exp} años de experiencia</span>`:''}</div>
+          <div class="meta"><span>${stars(p)}</span><span>${relTxt(p)}</span></div></div></div>
+      ${p.verified ? `<div class="verif">${VB}<span><b>Verificado por Cerquita</b> · ${p.via}</span></div>` : `<div class="note">Perfil todavía sin verificar.</div>`}
+      <p style="margin:0">${p.bio}</p>
+      <div><h3 style="margin-bottom:6px">Trabaja en</h3><div class="row">${recBadges(p.rec)}</div></div>
+      ${p.portfolio ? `<div><h3 style="margin-bottom:6px">Trabajos</h3><div class="portfolio" style="--cat:${CATC[p.cat]}">${Array.from({length:p.portfolio},(_,i)=>`<div class="ph" style="--a:${30+i*55}deg"><span>Foto ${i+1}</span></div>`).join('')}</div><p class="note" style="margin:4px 0 0">Fotos de ejemplo: en la app real, las sube el profesional.</p></div>` : ''}
+      <div><h3 style="margin-bottom:6px">Servicios</h3><div class="svclist">${p.svc.map((s,i)=>`<button class="svcrowbtn" data-pick="${i}"><span><b>${s[0]}</b><span class="sub">${s[1]} min</span></span><span class="price">R$ ${s[2]}</span><span class="go">Reservar</span></button>`).join('')}</div></div>
+      <div><h3 style="margin-bottom:6px">Reseñas</h3>${revs.length?revs.map(r=>`<div class="review">${starRow(r.stars)}${r.text?`<p style="margin:4px 0">${esc(r.text)}</p>`:''}${r.attrs.length?`<div class="row">${r.attrs.map(a=>`<span class="pill">${a}</span>`).join('')}</div>`:''}<span class="note">${esc(r.client.split(' ')[0])} · ${r.order?'encargo entregado':'cita completada'} ${dayLabel(r.day).toLowerCase()}</span></div>`).join(''):'<p class="note">Todavía no tiene reseñas.</p>'}
+        <p class="note">Solo pueden opinar vecinos que han completado una cita con este profesional.</p></div>`;
+  } else if(sh.step==='hora'){
+    const slots = [];
+    for(let t=p.start; t+svc[1]<=p.end; t+=15){ const e = evalSlot(p, sh.day, t, svc[1], sh.rec); if(e.kind!=='pasado') slots.push({t,e}); }
+    const shown = S.explain ? slots : slots.filter(x=>x.e.ok);
+    const dayOk = d => { for(let t=p.start; t+svc[1]<=p.end; t+=15) if(evalSlot(p,d,t,svc[1],sh.rec).ok) return true; return false; };
+    body = `${stepper}
+      <div class="picked"><span><b>${svc[0]}</b> · ${svc[1]} min · R$ ${svc[2]}</span>${rb?'':'<button class="link" id="chgSvc">Cambiar</button>'}</div>
+      ${sh.recOpen ? `<div class="section" style="gap:6px"><h3 style="margin:0">¿Dónde es el servicio?</h3><div class="svc">${p.rec.map(r=>`<label><span><input type="radio" name="rec" value="${r}" ${sh.rec===r?'checked':''}> ${REC[r].name}${r===S.rec?' <span class="sub">· tu recinto</span>':''}</span></label>`).join('')}</div></div>`
+        : `<div class="picked"><span>En <b>${REC[sh.rec].name}</b>${sh.rec===S.rec?` · tu recinto, torre ${esc(ME.torre)}`:''}</span>${p.rec.length>1?'<button class="link" id="chgRec">¿Es en otro recinto?</button>':''}</div>`}
+      <div><h3 style="margin-bottom:6px">Día</h3><div class="days" role="group" aria-label="Día">${DAYLIST.map(d=>{ const ok=dayOk(d); return `<button class="chip" data-day="${d}" aria-pressed="${d===sh.day}" ${ok?'':'disabled style="opacity:.4"'}>${dayLabel(d)}</button>`; }).join('')}</div></div>
+      <div><h3 style="margin-bottom:6px">Hora</h3>
+      ${shown.length ? `<div class="slots">${shown.map(({t,e})=>`<button class="slot ${e.ok?'':e.kind}" data-slot="${t}" ${e.ok?'':'aria-disabled="true"'}>${hm(t)}</button>`).join('')}</div>` : `<div class="empty">No quedan huecos este día. Elige otro día.</div>`}</div>
+      ${S.explain ? `<div class="legend"><span><i style="background:var(--surface)"></i>Libre</span><span><i style="background:var(--surface-2)"></i>Ocupado o bloqueado</span><span><i style="background:repeating-linear-gradient(135deg,var(--surface-2) 0 3px,var(--surface) 3px 6px)"></i>No da tiempo a llegar</span></div>` : ''}
+      <div id="why"></div>`;
+  } else {
+    const e = evalSlot(p, sh.day, sh.slot, svc[1], sh.rec);
+    body = `${stepper}
+      ${e.ok ? `<div class="confirmcard">
+          <div class="row" style="flex-wrap:nowrap"><div class="avatar" style="--cat:${CATC[p.cat]}">${initials(p.name)}</div><div><b>${svc[0]}</b><br><span class="sub">con ${p.name}</span></div></div>
+          <div class="kv"><span>Día</span><b>${dayLabel(sh.day,true)}</b></div>
+          <div class="kv"><span>Hora</span><b>${hm(sh.slot)} – ${hm(sh.slot+svc[1])}</b></div>
+          <div class="kv"><span>Lugar</span><b>${REC[sh.rec].name}${sh.rec===S.rec?` · torre ${esc(ME.torre)}, apto ${esc(ME.apto)}`:''}</b></div>
+          <div class="kv"><span>Precio</span><b>R$ ${svc[2]}</b></div>
+        </div>
+        ${rb?'':`<div class="where" style="font-size:14px"><label for="rep">Repetir</label><select id="rep"><option value="0" ${sh.rep==0?'selected':''}>Solo esta vez</option><option value="7" ${sh.rep==7?'selected':''}>Cada semana</option><option value="14" ${sh.rep==14?'selected':''}>Cada 2 semanas</option></select></div>`}
+        <p class="note" style="margin:0">Pagas directamente al profesional. La app no cobra nada. Te pediremos confirmar la cita el día antes para avisar a la portería.</p>`
+      : `<div class="why">A las ${hm(sh.slot)} no le da tiempo a llegar a ${REC[sh.rec].name}. Elige otra hora para este recinto.</div><button class="btn ghost" id="back2">Elegir otra hora</button>`}`;
+  }
+  const foot = sh.step==='confirmar' && evalSlot(p, sh.day, sh.slot, svc[1], sh.rec).ok ? `<div class="foot"><button class="btn" id="book">${rb?'Confirmar cambio':'Confirmar reserva'}</button></div>`
+    : sh.step==='perfil' ? `<div class="foot"><button class="btn" id="startBook">Reservar</button></div>` : '';
+  root.innerHTML = `<div class="overlay" id="ov"><div class="sheet" role="dialog" aria-modal="true" aria-label="${p.name}">
+    <div class="sheet-head">${sh.step==='perfil'?'<span></span>':`<button class="close" id="backSh" aria-label="Atrás">←</button><div style="flex:1;min-width:0"><b>${rb?'Cambiar hora':'Reservar'}</b><br><span class="sub">${p.name}</span></div>`}
+      <button class="close" id="closeSh" aria-label="Cerrar">×</button></div>
+    ${body}${foot}</div></div>`;
+  root.querySelector('#closeSh').onclick = () => { S.sheet=null; renderSheet(); };
+  root.querySelector('#ov').onclick = e => { if(e.target.id==='ov'){ S.sheet=null; renderSheet(); } };
+  const bs = root.querySelector('#backSh'); if(bs) bs.onclick = () => { if(rb){ S.sheet=null; renderSheet(); return; } if(sh.step==='confirmar'){ sh.step='hora'; sh.slot=null; } else { sh.step='perfil'; } renderSheet(); };
+  root.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{ sh.svc=+b.dataset.pick; sh.step='hora'; sh.slot=null; const ns=nextSlot(p,sh.rec); if(ns) sh.day=ns.d; renderSheet(); });
+  const sb = root.querySelector('#startBook'); if(sb) sb.onclick = () => { root.querySelector('.svclist').scrollIntoView({behavior:'smooth',block:'center'}); toast('Elige el servicio que quieres reservar.'); };
+  const cs = root.querySelector('#chgSvc'); if(cs) cs.onclick = () => { sh.step='perfil'; renderSheet(); };
+  root.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { sh.day = +b.dataset.day; sh.slot=null; renderSheet(); });
+  root.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => {
+    const t = +b.dataset.slot, e = evalSlot(p, sh.day, t, svc[1], sh.rec);
+    if(e.ok){ sh.slot = t; sh.step='confirmar'; renderSheet(); return; }
+    const w = root.querySelector('#why');
+    if(e.kind==='viaje'){
+      const tr = T(e.b.rec,sh.rec);
+      w.innerHTML = e.dir==='antes'
+        ? `<div class="why">${hm(t)} no se puede: termina en ${REC[e.b.rec].name} a las ${hm(e.b.end)} y necesita ${tr} min para llegar a ${REC[sh.rec].name}. Lo antes posible es ${hm(e.need)}.</div>`
+        : `<div class="why">${hm(t)} no se puede: acabaría a las ${hm(t+svc[1])} y no le daría tiempo a llegar a su siguiente cita en ${REC[e.b.rec].name} a las ${hm(e.b.start)}.</div>`;
+    } else w.innerHTML = `<div class="why">${hm(t)} no está disponible (${e.kind==='bloqueado'?'bloqueado por el profesional':'ocupado'}).</div>`;
+  });
+  root.querySelectorAll('input[name="rec"]').forEach(r=>r.onchange=()=>{ sh.rec=r.value; sh.recOpen=false; sh.slot=null; if(!rb){ const ns=nextSlot(p,sh.rec); if(ns) sh.day=ns.d; } renderSheet(); });
+  const cr = root.querySelector('#chgRec'); if(cr) cr.onclick = () => { sh.recOpen=true; renderSheet(); };
+  const b2 = root.querySelector('#back2'); if(b2) b2.onclick = () => { sh.step='hora'; sh.slot=null; renderSheet(); };
+  const rep = root.querySelector('#rep'); if(rep) rep.onchange = e => { sh.rep = +e.target.value; };
+  const bk = root.querySelector('#book');
+  if(bk) bk.onclick = () => {
+    if(rb){
+      Object.assign(rb, {day:sh.day, start:sh.slot, end:sh.slot+svc[1], rec:sh.rec, conf:sh.day===0, note:`Cambiada a ${dayLabel(sh.day).toLowerCase()} a las ${hm(sh.slot)}.`});
+      toast(`Cita cambiada: ${dayLabel(sh.day)} a las ${hm(sh.slot)}. La agenda de ${p.name.split(' ')[0]} ya está actualizada.`);
+    } else {
+      const mk = d => ({id:bid++,pro:p.id,day:d,start:sh.slot,end:sh.slot+svc[1],rec:sh.rec,svc:svc[0],price:svc[2],client:'Tú',mine:true,st:'confirmada',conf:d===0,rep:sh.rep,chat:[]});
+      BOOK.push(mk(sh.day)); let made=0;
+      if(sh.rep>0){ for(let d=sh.day+sh.rep; d<DAYS; d+=sh.rep){ if(evalSlot(p,d,sh.slot,svc[1],sh.rec).ok){ BOOK.push(mk(d)); made++; } } }
+      toast(`Reserva confirmada con ${p.name.split(' ')[0]}: ${dayLabel(sh.day)} a las ${hm(sh.slot)}.${made?` Y ${made} repeticiones más.`:''} Ya está en su agenda.`);
+    }
+    S.sheet=null; S.tab='reservas'; S.mineTab='prox'; render();
+  };
+}
+
+/* ---------- Reseña ---------- */
+function renderReview(root){
+  const rv = S.review, isO = rv.kind==='o';
+  const b = isO ? ORDERS.find(x=>x.id===rv.id) : BOOK.find(x=>x.id===rv.id), p = proById(b.pro);
+  root.innerHTML = `<div class="overlay" id="ov"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rvT">
+    <div class="sheet-head"><div><h2 id="rvT" style="margin:0">¿Qué tal con ${p.name.split(' ')[0]}?</h2><p class="sub">${isO?b.item:b.svc} · ${dayLabel(b.day,true)}</p></div><button class="close" id="closeRv" aria-label="Cerrar">×</button></div>
+    <div class="stars big">${[1,2,3,4,5].map(n=>`<button data-st="${n}" aria-label="${n} estrellas" class="${n<=rv.stars?'on':''}">★</button>`).join('')}</div>
+    <div><h3 style="margin-bottom:6px">¿Qué destacarías? <span class="sub">(opcional)</span></h3><div class="row">${ATTRS.map(a=>`<button class="chip" data-at="${a}" aria-pressed="${rv.attrs.includes(a)}">${a}</button>`).join('')}</div></div>
+    <label class="field"><span>Comentario (opcional)</span><textarea id="rvTxt" rows="3" placeholder="Cuéntales a tus vecinos cómo fue">${esc(rv.text)}</textarea></label>
+    <div class="foot"><button class="btn" id="sendRv" ${rv.stars?'':'disabled'}>${rv.stars?'Publicar reseña':'Elige de 1 a 5 estrellas'}</button></div>
+  </div></div>`;
+  const keep = () => { rv.text = root.querySelector('#rvTxt').value; };
+  root.querySelector('#closeRv').onclick = () => { S.review=null; renderSheet(); };
+  root.querySelectorAll('[data-st]').forEach(x=>x.onclick=()=>{ keep(); rv.stars=+x.dataset.st; renderReview(root); });
+  root.querySelectorAll('[data-at]').forEach(x=>x.onclick=()=>{ keep(); const a=x.dataset.at; rv.attrs = rv.attrs.includes(a)?rv.attrs.filter(y=>y!==a):[...rv.attrs,a]; renderReview(root); });
+  root.querySelector('#sendRv').onclick = () => { keep();
+    if((isO ? b.st!=='entregado' : b.st!=='completada') || b.rated){ toast('Solo se puede opinar sobre una cita completada o un encargo entregado, y una vez.'); return; }
+    REVIEWS.push({id:rvid++,pro:p.id,booking:isO?null:b.id,order:isO?b.id:undefined,client:'Tú',day:b.day,stars:rv.stars,text:rv.text.trim(),attrs:rv.attrs,hidden:false});
+    b.rated=true; p.rSum+=rv.stars; p.rN++;
+    toast(`Gracias. ${p.name.split(' ')[0]} tiene ahora ${avgRating(p).toFixed(1)} estrellas.`); S.review=null; render(); };
+}
+
+/* ---------- Mis reservas ---------- */
+function renderMine(){
+  const m = document.getElementById('main');
+  const mine = BOOK.filter(b=>b.mine);
+  const groups = { prox: mine.filter(b=>b.st==='confirmada').sort((a,b)=>a.day-b.day||a.start-b.start),
+    hechas: mine.filter(b=>b.st==='completada').sort((a,b)=>b.day-a.day),
+    canc: mine.filter(b=>b.st==='cancelada'||b.st==='ausente').sort((a,b)=>b.day-a.day) };
+  const orders = ORDERS.filter(o=>o.mine && ['pendiente','presupuestado','confirmado'].includes(o.st));
+  const delivered = ORDERS.filter(o=>o.mine && o.st==='entregado');
+  const done = groups.hechas.length, abs = mine.filter(b=>b.st==='ausente').length;
+  const STL = {confirmada:['Confirmada','good'],completada:['Completada',''],cancelada:['Cancelada','bad'],ausente:['No estabas en casa','warn'],tarde:['Cancelada tarde','warn']};
+  const card = b => { const p = proById(b.pro), st = STL[b.late?'tarde':b.st];
+    let act = '';
+    if(b.st==='confirmada') act = `${b.day===1&&!b.conf?`<div class="why" style="color:var(--ink)">Confirma antes de las 20:00 de hoy que estarás en casa.</div><div class="ag-actions"><button class="btn small" data-conf="${b.id}">Confirmar</button></div>`:''}
+        ${b.day*1440+b.start-NOW<720?`<div class="note">Faltan menos de 12 horas: ya no se puede cambiar la hora y, si cancelas, contará como ausencia.</div>`:''}
+        <div class="ag-actions">${b.day*1440+b.start-NOW<720?'':`<button class="btn small ghost" data-resch="${b.id}">Cambiar hora</button>`}<button class="btn small danger" data-cancel="${b.id}">Cancelar</button><button class="btn small ghost" data-chat="${b.id}">Mensaje</button></div>
+        <div class="ag-actions demo-actions"><button class="btn small ghost" data-done="${b.id}">Simular que ya pasó</button><button class="btn small ghost" data-absent="${b.id}">Simular que no estabas</button></div>`;
+    else if(b.st==='completada') act = b.rated ? (()=>{ const r=REVIEWS.find(x=>x.booking===b.id); return `<div class="note">Tu reseña: ${starRow(r.stars)}${r.text?` «${esc(r.text)}»`:''}</div>`; })() : `<button class="btn small" data-rate="${b.id}" style="align-self:flex-start">Valorar</button>`;
+    return `<div class="card hist" style="--cat:${CATC[p.cat]}">
+      <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div class="row" style="flex-wrap:nowrap"><div class="avatar" style="--cat:${CATC[p.cat]}">${initials(p.name)}</div><div><b>${b.svc}</b><br><span class="sub">${p.name}</span></div></div><span class="pill ${st[1]}">${st[0]}</span></div>
+      <div class="kvrow"><span>${dayLabel(b.day,true)}</span><span>${hm(b.start)}–${hm(b.end)}</span><span>R$ ${b.price}</span><span>${REC[b.rec].name}</span></div>
+      ${b.st==='confirmada'&&b.conf?`<div class="note">Portería avisada: ${p.name.split(' ')[0]} entra a las ${hm(b.start)}.</div>`:''}
+      ${b.note?`<div class="note">${b.note}</div>`:''}${act}</div>`; };
+  const tabs = [['prox','Próximas',groups.prox.length+orders.length],['hechas','Completadas',groups.hechas.length+delivered.length],['canc','Canceladas',groups.canc.length]];
+  const list = groups[S.mineTab];
+  m.innerHTML = `<div><h2>Mis reservas</h2><p class="sub">${done} ${done===1?'cita completada':'citas completadas'}${abs?` · ${abs} ${abs===1?'ausencia':'ausencias'}`:''}. Puedes cancelar o cambiar la hora sin problema hasta 12 horas antes.</p></div>
+    <div class="seg" role="tablist">${tabs.map(([k,l,n])=>`<button role="tab" data-mt="${k}" aria-selected="${S.mineTab===k}">${l} <span class="n">${n}</span></button>`).join('')}</div>
+    ${S.mineTab==='prox'&&orders.length?`<div class="list">${orders.map(o=>`<div class="card"><div class="row" style="justify-content:space-between"><b>${o.item}</b><span class="pill ${o.st==='confirmado'?'good':o.st==='rechazado'?'bad':''}">${ORDER_ST[o.st]}</span></div>
+      <div class="kvrow"><span>${proById(o.pro).name}</span><span>${dayLabel(o.day,true)}</span><span>R$ ${o.price}${o.st==='confirmado'?'':' (orientativo)'}</span></div><div class="note">${esc(o.desc)}</div>
+      <div class="ag-actions"><button class="btn small ghost" data-ochat="${o.id}">Abrir chat</button></div>${o.st==='confirmado'?`<div class="ag-actions demo-actions"><button class="btn small ghost" data-odeliv="${o.id}">Simular que ya lo entregó</button></div>`:''}</div>`).join('')}</div>`:''}
+    ${S.mineTab==='hechas'&&delivered.length?`<div class="list">${delivered.map(o=>{ const r=REVIEWS.find(x=>x.order===o.id); return `<div class="card hist" style="--cat:${CATC[proById(o.pro).cat]}"><div class="row" style="justify-content:space-between"><b>${o.item}</b><span class="pill good">Entregado</span></div>
+      <div class="kvrow"><span>${proById(o.pro).name}</span><span>${dayLabel(o.day,true)}</span><span>R$ ${o.price}</span></div><div class="note">${esc(o.desc)}</div>
+      ${r?`<div class="note">Tu reseña: ${starRow(r.stars)}${r.text?` «${esc(r.text)}»`:''}</div>`:`<button class="btn small" data-orate="${o.id}" style="align-self:flex-start">Valorar</button>`}</div>`; }).join('')}</div>`:''}
+    <div class="list">${list.length ? list.map(card).join('') : (S.mineTab==='prox'&&orders.length)||(S.mineTab==='hechas'&&delivered.length) ? '' : `<div class="empty">${S.mineTab==='prox'?'No tienes citas próximas. Busca un profesional en Explorar.':S.mineTab==='hechas'?'Aún no tienes citas completadas.':'No tienes citas canceladas.'}</div>`}</div>`;
+  m.querySelectorAll('[data-mt]').forEach(x=>x.onclick=()=>{ S.mineTab=x.dataset.mt; render(); });
+  m.querySelectorAll('[data-ochat]').forEach(x=>x.onclick=()=>{ S.chat={kind:'o',id:+x.dataset.ochat}; S.chatAs='me'; renderSheet(); });
+  m.querySelectorAll('[data-chat]').forEach(x=>x.onclick=()=>{ S.chat={kind:'b',id:+x.dataset.chat}; S.chatAs='me'; renderSheet(); });
+  m.querySelectorAll('[data-resch]').forEach(x=>x.onclick=()=>{ const b=BOOK.find(y=>y.id==x.dataset.resch); const p=proById(b.pro);
+    S.sheet={pro:p.id, step:'hora', svc:Math.max(0,p.svc.findIndex(s=>s[0]===b.svc)), day:b.day, slot:null, rec:b.rec, rep:0, resched:b.id}; renderSheet(); });
+  m.querySelectorAll('[data-cancel]').forEach(x=>x.onclick=()=>{
+    const b = BOOK.find(y=>y.id==x.dataset.cancel);
+    const ahead = b.day*1440 + b.start - NOW;
+    b.note = ahead < 720 ? 'Cancelada con menos de 12 h: queda anotada como ausencia.' : 'Cancelada sin problema.';
+    b.st = ahead < 720 ? 'ausente' : 'cancelada'; b.late = ahead < 720;
+    toast(b.note); render();
+  });
+  m.querySelectorAll('[data-done]').forEach(x=>x.onclick=()=>{ const b=BOOK.find(y=>y.id==x.dataset.done); b.st='completada'; b.day=Math.min(b.day,-1); b.note=''; proById(b.pro).cumplidas++; toast('Cita completada. Ya puedes valorarla en «Completadas».'); render(); });
+  m.querySelectorAll('[data-absent]').forEach(x=>x.onclick=()=>{ const b=BOOK.find(y=>y.id==x.dataset.absent); b.st='ausente'; b.note='El profesional vino y no estabas: queda anotado como ausencia.'; toast('Ausencia registrada.'); render(); });
+  m.querySelectorAll('[data-conf]').forEach(x=>x.onclick=()=>{ const b=BOOK.find(y=>y.id==x.dataset.conf); b.conf=true; toast(`Cita confirmada. Hemos avisado a la portería.`); render(); });
+  m.querySelectorAll('[data-rate]').forEach(x=>x.onclick=()=>{ S.review={id:+x.dataset.rate, stars:0, attrs:[], text:''}; renderSheet(); });
+  m.querySelectorAll('[data-orate]').forEach(x=>x.onclick=()=>{ S.review={kind:'o', id:+x.dataset.orate, stars:0, attrs:[], text:''}; renderSheet(); });
+  m.querySelectorAll('[data-odeliv]').forEach(x=>x.onclick=()=>{ deliver(ORDERS.find(o=>o.id==x.dataset.odeliv)); toast('Encargo entregado. Ya puedes valorarlo en «Completadas».'); render(); });
+}
+
+/* ---------- Profesional ---------- */
+const PLANS = { flex:'Flex', pro:'Pro' };
+function planHTML(p, st){
+  const flex = st.nuevos*10;
+  return `<div class="pilot">Durante el piloto Cerquita es <b>gratis</b>. No se cobra nada y nada de esto genera pagos.</div>
+    <p class="sub" style="margin:0">Así te costaría después del piloto, con tus números de los últimos 30 días:</p>
+    <div class="plans">
+      <div class="plancard ${p.future==='flex'?'sel':''}"><b>Flex</b><span class="big">R$ 10</span><span class="sub">por cliente nuevo</span><span class="calc">${st.nuevos} nuevos → <b>R$ ${flex}</b></span><button class="btn small ${p.future==='flex'?'':'ghost'}" data-fut="flex">${p.future==='flex'?'Elegido':'Prefiero Flex'}</button></div>
+      <div class="plancard ${p.future==='pro'?'sel':''}"><b>Pro</b><span class="big">R$ 29</span><span class="sub">al mes, clientes nuevos ilimitados</span><span class="calc">→ <b>R$ 29</b></span><button class="btn small ${p.future==='pro'?'':'ghost'}" data-fut="pro">${p.future==='pro'?'Elegido':'Prefiero Pro'}</button></div>
+    </div>
+    <p class="note" style="margin:0">${flex<29?`Con tus números te saldría más barato <b>Flex</b>.`:flex>29?`Con tus números te saldría más barato <b>Pro</b>.`:'Con tus números te costarían lo mismo.'} Los dos planes tienen las mismas funciones. Cliente nuevo = un vecino que te descubre en Cerquita y completa su primer servicio contigo por la app; el mismo vecino nunca cuenta dos veces.</p>`;
+}
+function renderPro(){
+  const m = document.getElementById('main');
+  const p = proById(S.proView);
+  const st = proStats(p);
+  const day = S.proDay;
+  let ag = '';
+  if(p.type==='encargo'){ ag = ordersHTML(p); }
+  else {
+    const bs = active(p, day); const rows = []; let cursor = p.start, prevRec=null, prevEnd=null;
+    const freeRow = (a,b) => `<div class="ag"><time>${hm(a)}–${hm(b)}</time><div class="ag-box free"><span>Libre</span><button class="link" data-blk="${a}-${b}">Bloquear</button></div></div>`;
+    bs.forEach(b=>{
+      if(!b.block && prevRec && prevRec!==b.rec){ const tr=T(prevRec,b.rec);
+        rows.push(`<div class="ag"><time>${hm(prevEnd)}–${hm(prevEnd+tr)}</time><div class="ag-box travel">Desplazamiento · ${tr} min hasta ${REC[b.rec].name}</div></div>`);
+        cursor = Math.max(cursor, prevEnd+tr); }
+      if(b.start - cursor >= 15) rows.push(freeRow(cursor, b.start));
+      if(b.block){ rows.push(`<div class="ag"><time>${hm(b.start)}–${hm(b.end)}</time><div class="ag-box block"><span>Bloqueado por ti</span><button class="link" data-unblk="${b.id}">Desbloquear</button></div></div>`); }
+      else {
+        const past = b.st!=='confirmada';
+        const stTxt = {completada:'Completada',ausente:'Cliente ausente'}[b.st];
+        rows.push(`<div class="ag"><time>${hm(b.start)}–${hm(b.end)}</time><div class="ag-box booking ${past?'off':''}">
+          <span class="ag-title">${b.svc} · R$ ${b.price}</span>
+          <span class="meta"><span>${b.mine?'Tú (vecino de la demo)':b.client}</span>${b.st==='confirmada'?clientRel(b):''}<span class="rec"><span class="dot ${b.rec}"></span>${REC[b.rec].name}</span>${b.rep?'<span class="pill">Recurrente</span>':''}${b.st==='confirmada'&&b.day<=1?(b.conf?'<span class="pill good">Confirmada</span>':'<span class="pill warn">Sin confirmar</span>'):''}${stTxt?`<span>${stTxt}</span>`:''}</span>
+          ${b.st==='confirmada'?`<div class="ag-actions"><button class="btn small ghost" data-chat="${b.id}">Mensaje</button>${b.day===0?`<button class="btn small ghost" data-absent="${b.id}">Cliente ausente</button>`:''}<button class="btn small danger" data-pcancel="${b.id}">Cancelar</button></div>`:''}
+        </div></div>`);
+        prevRec=b.rec; prevEnd=b.end;
+      }
+      cursor = Math.max(cursor, b.end);
+    });
+    if(p.end - cursor >= 15) rows.push(freeRow(cursor, p.end));
+    ag = `<div class="legend cal"><span><i class="lg-b"></i>Reserva</span><span><i class="lg-f"></i>Libre</span><span><i class="lg-t"></i>Desplazamiento</span><span><i class="lg-x"></i>Bloqueado</span></div>
+      <div class="days" role="group" aria-label="Día">${DAYLIST.map(d=>`<button class="chip" data-pday="${d}" aria-pressed="${d===day}">${dayLabel(d)}</button>`).join('')}</div><div class="agenda">${rows.join('')||'<div class="empty">Sin horario este día.</div>'}</div>`;
+  }
+  m.innerHTML = `
+    <div><h2>Vista del profesional</h2><p class="sub">Así ve su panel quien ofrece el servicio.</p></div>
+    <div class="where" style="font-size:14px"><label for="proSel">Profesional</label>
+      <select id="proSel">${PROS.map(x=>`<option value="${x.id}" ${x.id===p.id?'selected':''}>${x.name} · ${x.cat}</option>`).join('')}</select></div>
+    ${p.estado==='pendiente'?'<div class="why">Tu perfil está en revisión. Aparecerás en las búsquedas cuando lo aprobemos.</div>':''}${suspended(p)?`<div class="why" style="color:var(--bad)">Cuenta suspendida 7 días por 3 faltas en 30 días.</div>`:''}
+    <div class="section"><h3>Últimos 30 días</h3>
+      <div class="stats three">
+        <div class="stat"><b>${st.nuevos}</b><span>Clientes nuevos</span></div>
+        <div class="stat"><b>${st.recurrentes}</b><span>Clientes que repiten</span></div>
+        <div class="stat"><b>${st.reservas}</b><span>Reservas</span></div>
+        <div class="stat"><b>${st.done}</b><span>Completadas</span></div>
+        <div class="stat"><b>${Math.round(st.rate*100)}%</b><span>Tasa de citas completadas</span></div>
+        <div class="stat"><b>${p.rN?'★ '+avgRating(p).toFixed(1):'—'}</b><span>${p.rN} reseñas</span></div>
+      </div></div>
+    <div class="section"><h3>Dinero</h3>
+      <div class="money">
+        <div class="mt est"><span class="lbl">Valor reservado (estimado)</span><b>R$ ${st.booked}</b><span class="sub">Precio de las citas que te llegaron por la app. No es dinero cobrado.</span></div>
+        <div class="mt rec"><span class="lbl">Dinero recibido</span><b>R$ ${st.received}</b><span class="sub">Lo que has marcado como cobrado.</span></div>
+      </div>
+      ${st.unpaid.length?`<details><summary>${st.unpaid.length} citas completadas sin marcar como cobradas (R$ ${st.unpaid.reduce((a,b)=>a+b.price,0)})</summary>
+        <div class="list" style="margin-top:8px">${st.unpaid.slice(0,6).map(b=>`<div class="row" style="justify-content:space-between"><span class="sub">${dayLabel(b.day)} · ${b.svc} · R$ ${b.price}</span><button class="btn small ghost" data-paid="${b.id}">Cobrado</button></div>`).join('')}</div></details>`:''}
+      <p class="note" style="margin:0">Próximos 7 días: ${st.up} reservas · R$ ${st.upValue} reservados.</p></div>
+    <div class="section"><h3>Plan después del piloto</h3>${planHTML(p, st)}</div>
+    <div class="section"><h3>Recintos donde trabajo</h3>
+      <div class="checks">${Object.keys(REC).map(k=>`<label><input type="checkbox" data-rec="${k}" ${p.rec.includes(k)?'checked':''}><span class="dot ${k}"></span>${REC[k].name}</label>`).join('')}</div>
+      <p class="note">Horario: ${hm(p.start)} a ${hm(p.end)}.</p></div>
+    <div class="section"><h3>${p.type==='encargo'?'Encargos':'Agenda'}</h3>${ag}</div>`;
+  m.querySelector('#proSel').onchange = e => { S.proView = e.target.value; render(); };
+  m.querySelectorAll('[data-fut]').forEach(x=>x.onclick=()=>{ p.future=x.dataset.fut; toast(`Apuntado: prefieres ${PLANS[p.future]} cuando acabe el piloto. No se cobra nada.`); render(); });
+  m.querySelectorAll('[data-paid]').forEach(x=>x.onclick=()=>{ BOOK.find(y=>y.id==x.dataset.paid).paid=true; toast('Marcada como cobrada.'); render(); });
+  m.querySelectorAll('[data-pday]').forEach(b=>b.onclick=()=>{ S.proDay=+b.dataset.pday; render(); });
+  m.querySelectorAll('[data-blk]').forEach(b=>b.onclick=()=>{ const [a,z]=b.dataset.blk.split('-').map(Number); const s0=Math.max(a, day===0?Math.ceil(NOW/15)*15:a);
+    if(z-s0<15){ toast('Ese hueco ya ha pasado.'); return; }
+    BOOK.push({id:bid++,pro:p.id,day,start:s0,end:z,block:true,st:'bloqueado',rec:null,svc:'Bloqueado',price:0,client:''}); toast(`Bloqueado de ${hm(s0)} a ${hm(z)}: los vecinos ya no pueden reservar ahí.`); render(); });
+  m.querySelectorAll('[data-unblk]').forEach(b=>b.onclick=()=>{ BOOK = BOOK.filter(x=>x.id!=b.dataset.unblk); toast('Hueco desbloqueado.'); render(); });
+  m.querySelectorAll('[data-rec]').forEach(c=>c.onchange=()=>{
+    const k=c.dataset.rec;
+    if(c.checked){ if(!p.rec.includes(k)) p.rec.push(k); }
+    else { if(p.rec.length===1){ c.checked=true; toast('Tienes que trabajar al menos en un recinto.'); return; } p.rec = p.rec.filter(x=>x!==k); }
+    toast(c.checked?`Ahora apareces para los vecinos de ${REC[k].name}.`:`Ya no apareces en ${REC[k].name}.`); render();
+  });
+  m.querySelectorAll('[data-pochat]').forEach(x=>x.onclick=()=>{ S.chat={kind:'o',id:+x.dataset.pochat}; S.chatAs='pro'; renderSheet(); });
+  m.querySelectorAll('[data-deliv]').forEach(x=>x.onclick=()=>{ deliver(ORDERS.find(o=>o.id==x.dataset.deliv)); toast('Encargo marcado como entregado. El vecino ya puede valorarlo.'); render(); });
+  m.querySelectorAll('[data-chat]').forEach(x=>x.onclick=()=>{ S.chat={kind:'b',id:+x.dataset.chat}; S.chatAs='pro'; renderSheet(); });
+  m.querySelectorAll('[data-absent]').forEach(x=>x.onclick=()=>{ const b=BOOK.find(y=>y.id==x.dataset.absent); b.st='ausente'; if(b.mine) b.note='El profesional vino y no estabas: queda anotado como ausencia.'; toast('Ausencia del cliente registrada.'); render(); });
+  m.querySelectorAll('[data-pcancel]').forEach(x=>x.onclick=()=>{
+    const b=BOOK.find(y=>y.id==x.dataset.pcancel); b.st='cancelada';
+    const ahead = b.day*1440 + b.start - NOW;
+    if(ahead < 1440){ p.faltas.push({d:0,j:false}); b.note='El profesional canceló con menos de 24 h.'; toast(`Cancelada con menos de 24 h: cuenta como falta (${faltas30(p)}/3).`); }
+    else { b.note='El profesional canceló con antelación.'; toast('Cancelada con más de 24 h: sin penalización.'); }
+    render();
+  });
+}
+
+/* ---------- Admin ---------- */
+function renderAdmin(){
+  const m = document.getElementById('main');
+  const real = BOOK.filter(b=>!b.block);
+  const last30 = real.filter(b=>b.day>=-29 && b.day<=0 && b.st!=='confirmada');
+  const done30 = last30.filter(b=>b.st==='completada').length, abs30 = last30.filter(b=>b.st==='ausente').length;
+  const up7 = real.filter(b=>b.st==='confirmada' && b.day>=0 && b.day<7);
+  const actives = PROS.filter(p=>p.estado==='activo' && !suspended(p));
+  const pend = PROS.filter(p=>p.estado==='pendiente');
+  const rating = PROS.filter(p=>p.rN).reduce((a,p)=>a+avgRating(p),0)/PROS.filter(p=>p.rN).length;
+  const tabs = [['resumen','Resumen'],['pros','Profesionales'],['reservas','Reservas'],['resenas','Reseñas'],['ausencias','Ausencias'],['recintos','Recintos']];
+  let body = '';
+  if(S.adminTab==='resumen') body = `<div class="stats three">
+      <div class="stat"><b>${actives.length}</b><span>Profesionales activos</span></div>
+      <div class="stat"><b>${pend.length}</b><span>Pendientes de aprobar</span></div>
+      <div class="stat"><b>${PROS.filter(p=>p.verified).length}</b><span>Verificados</span></div>
+      <div class="stat"><b>${up7.length}</b><span>Reservas próximos 7 días</span></div>
+      <div class="stat"><b>${done30}</b><span>Completadas en 30 días</span></div>
+      <div class="stat"><b>${Math.round(done30/Math.max(1,done30+abs30)*100)}%</b><span>Tasa de citas completadas</span></div>
+      <div class="stat"><b>${new Set(last30.map(b=>b.client)).size}</b><span>Vecinos con reservas</span></div>
+      <div class="stat"><b>★ ${rating.toFixed(1)}</b><span>Valoración media</span></div>
+      <div class="stat"><b>R$ ${last30.filter(b=>b.st==='completada').reduce((a,b)=>a+b.price,0)}</b><span>Valor de citas completadas (30 días)</span></div>
+    </div>${pend.length?`<button class="btn small" data-goto="pros" style="align-self:flex-start">Revisar ${pend.length} ${pend.length===1?'perfil pendiente':'perfiles pendientes'}</button>`:''}`;
+  if(S.adminTab==='pros') body = `${pend.map(p=>`<div class="card"><b>${esc(p.name)}</b><span class="sub">${esc(p.cat)} · ${p.rec.map(r=>REC[r].name).join(', ')}</span><span class="sub">${p.svc.map(s=>`${esc(s[0])} (${s[1]} min, R$ ${s[2]})`).join(' · ')}</span>
+      <div class="ag-actions"><button class="btn small" data-approve="${p.id}">Aprobar y publicar</button><button class="btn small danger" data-reject="${p.id}">Rechazar</button></div></div>`).join('')}
+    <div style="overflow-x:auto"><table><thead><tr><th>Profesional</th><th>Estado</th><th>Verificación</th><th>Faltas</th><th></th></tr></thead><tbody>${PROS.filter(p=>p.estado!=='pendiente').map(p=>`<tr>
+      <td><b>${p.name}</b><br><span class="sub">${p.cat}</span></td>
+      <td>${suspended(p)?'<span class="pill bad">Suspendido</span>':p.estado==='pausado'?'<span class="pill warn">Pausado</span>':'<span class="pill good">Activo</span>'}</td>
+      <td>${p.verified?'<span class="pill pro">Verificado</span>':`<button class="btn small ghost" data-verify="${p.id}">Verificar</button>`}</td>
+      <td>${faltas30(p)}/3</td>
+      <td><div class="ag-actions" style="flex-direction:column"><button class="btn small ghost" data-addf="${p.id}">+ Falta</button>${p.faltas.some(f=>!f.j)?`<button class="btn small ghost" data-just="${p.id}">Justificar</button>`:''}<button class="btn small ghost" data-pause="${p.id}">${p.estado==='pausado'?'Reactivar':'Pausar'}</button></div></td></tr>`).join('')}</tbody></table></div>
+    <p class="note">Verificar solo después de comprobar el documento de identidad y hacer la entrevista en persona. Con 3 faltas en 30 días el perfil se suspende 7 días.</p>`;
+  if(S.adminTab==='reservas') body = `<div style="overflow-x:auto"><table><thead><tr><th>Cuándo</th><th>Servicio</th><th>Recinto</th><th></th></tr></thead><tbody>${up7.sort((a,b)=>a.day-b.day||a.start-b.start).slice(0,40).map(b=>`<tr>
+      <td>${dayLabel(b.day)} ${hm(b.start)}</td><td>${b.svc}<br><span class="sub">${proById(b.pro).name} → ${b.mine?'Tú':b.client}</span></td><td>${REC[b.rec].name}</td>
+      <td><button class="btn small danger" data-acancel="${b.id}">Cancelar</button></td></tr>`).join('')}</tbody></table></div><p class="note">${up7.length} reservas en los próximos 7 días${up7.length>40?' (se muestran 40)':''}.</p>`;
+  if(S.adminTab==='resenas') body = `<div class="list">${REVIEWS.slice().reverse().map(r=>`<div class="card ${r.hidden?'off':''}"><div class="row" style="justify-content:space-between"><b>${proById(r.pro).name}</b>${starRow(r.stars)}</div>
+      ${r.text?`<span>${esc(r.text)}</span>`:''}<span class="sub">${esc(r.client)} · ${r.order?'encargo entregado':'cita completada'} ${dayLabel(r.day).toLowerCase()}${r.attrs.length?' · '+r.attrs.join(', '):''}</span>
+      <button class="btn small ghost" data-hide="${r.id}" style="align-self:flex-start">${r.hidden?'Volver a mostrar':'Ocultar'}</button></div>`).join('')}</div>`;
+  if(S.adminTab==='ausencias'){ const ab = real.filter(b=>b.st==='ausente').sort((a,b)=>b.day-a.day);
+    body = `<h3>Vecinos que no estaban en casa</h3><div style="overflow-x:auto"><table><thead><tr><th>Cuándo</th><th>Vecino</th><th>Profesional</th></tr></thead><tbody>${ab.slice(0,25).map(b=>`<tr><td>${dayLabel(b.day)}</td><td>${b.mine?'Tú':b.client}</td><td>${proById(b.pro).name}</td></tr>`).join('')}</tbody></table></div>
+      <h3>Faltas de profesionales (30 días)</h3><div style="overflow-x:auto"><table><tbody>${PROS.filter(p=>faltas30(p)).map(p=>`<tr><td>${p.name}</td><td>${faltas30(p)}/3</td></tr>`).join('')||'<tr><td>Ninguna</td></tr>'}</tbody></table></div>`; }
+  if(S.adminTab==='recintos') body = `<div style="overflow-x:auto"><table><thead><tr><th>Recinto</th><th>Torres</th><th>Profesionales</th><th>Reservas 7 días</th></tr></thead><tbody>${Object.entries(REC).map(([k,r])=>`<tr><td><b>${r.name}</b></td><td>${r.torres}</td><td>${PROS.filter(p=>p.rec.includes(k)&&p.estado==='activo').length}</td><td>${up7.filter(b=>b.rec===k).length}</td></tr>`).join('')}</tbody></table></div>
+    <h3>Tiempos de desplazamiento (minutos)</h3>
+    <div class="matrix">
+      <label for="tAB">Parque ↔ Jardim<input id="tAB" type="number" min="0" max="90" step="5" value="${TRAVEL.AB}"></label>
+      <label for="tAC">Parque ↔ Vista Verde<input id="tAC" type="number" min="0" max="90" step="5" value="${TRAVEL.AC}"></label>
+      <label for="tBC">Jardim ↔ Vista Verde<input id="tBC" type="number" min="0" max="90" step="5" value="${TRAVEL.BC}"></label>
+    </div><p class="note">Al cambiarlos, los huecos disponibles se recalculan solos.</p>`;
+  m.innerHTML = `<div><h2>Administración</h2><p class="sub">Piloto en ${Object.keys(REC).length} recintos.</p></div>
+    <div class="seg scroll" role="tablist">${tabs.map(([k,l])=>`<button role="tab" data-at="${k}" aria-selected="${S.adminTab===k}">${l}${k==='pros'&&pend.length?` <span class="n">${pend.length}</span>`:''}</button>`).join('')}</div>
+    <div class="section">${body}</div>`;
+  m.querySelectorAll('[data-at]').forEach(x=>x.onclick=()=>{ S.adminTab=x.dataset.at; render(); });
+  m.querySelectorAll('[data-goto]').forEach(x=>x.onclick=()=>{ S.adminTab=x.dataset.goto; render(); });
+  m.querySelectorAll('[data-approve]').forEach(b=>b.onclick=()=>{ const p=proById(b.dataset.approve); p.estado='activo'; toast(`${p.name} publicado. Ya aparece en Explorar.`); render(); });
+  m.querySelectorAll('[data-reject]').forEach(b=>b.onclick=()=>{ const i=PROS.findIndex(x=>x.id===b.dataset.reject); const n=PROS[i].name; PROS.splice(i,1); if(S.proView===b.dataset.reject) S.proView='p1'; toast(`Perfil de ${n} rechazado.`); render(); });
+  m.querySelectorAll('[data-verify]').forEach(b=>b.onclick=()=>{ const p=proById(b.dataset.verify); p.verified=true; p.via='documento de identidad y entrevista en persona'; toast(`${p.name} marcado como verificado.`); render(); });
+  m.querySelectorAll('[data-pause]').forEach(b=>b.onclick=()=>{ const p=proById(b.dataset.pause); p.estado = p.estado==='pausado'?'activo':'pausado'; toast(p.estado==='pausado'?`${p.name} pausado: no aparece en las búsquedas.`:`${p.name} reactivado.`); render(); });
+  m.querySelectorAll('[data-acancel]').forEach(b=>b.onclick=()=>{ const x=BOOK.find(y=>y.id==b.dataset.acancel); x.st='cancelada'; x.note='Cancelada por la administración.'; toast('Reserva cancelada.'); render(); });
+  m.querySelectorAll('[data-hide]').forEach(b=>b.onclick=()=>{ const r=REVIEWS.find(y=>y.id==b.dataset.hide); r.hidden=!r.hidden; toast(r.hidden?'Reseña oculta en el perfil.':'Reseña visible de nuevo.'); render(); });
+  m.querySelectorAll('[data-addf]').forEach(b=>b.onclick=()=>{ const p=proById(b.dataset.addf); p.faltas.push({d:0,j:false}); toast(`${p.name}: ${faltas30(p)}/3 faltas.${suspended(p)?' Suspendido.':''}`); render(); });
+  m.querySelectorAll('[data-just]').forEach(b=>b.onclick=()=>{ const p=proById(b.dataset.just); const f=[...p.faltas].reverse().find(x=>!x.j); if(f) f.j=true; toast(`Falta justificada para ${p.name}.`); render(); });
+  ['AB','AC','BC'].forEach(k=>{ const el=m.querySelector('#t'+k); if(el) el.onchange=e=>{ TRAVEL[k]=Math.max(0,+e.target.value||0); toast('Tiempos actualizados.'); }; });
+}
+
+render();
+</script>
+</body>
+</html>
