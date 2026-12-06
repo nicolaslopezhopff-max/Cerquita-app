@@ -14,7 +14,7 @@ insert into categorias (slug, nome, icone, tipo, ordem) values
 
 -- Recinto inicial (renomear no painel de admin)
 with r as (
-  insert into recintos (nome, endereco) values ('Meu recinto', 'Jardim das Perdizes, São Paulo') returning id
+  insert into recintos (nome, endereco) values ('Jardim das Perdizes', 'Jardim das Perdizes, São Paulo') returning id
 )
 insert into recinto_codigos (recinto_id, codigo)
 select id, upper(substr(md5(random()::text), 1, 6)) from r;
