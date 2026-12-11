@@ -7,10 +7,10 @@ import { useAuth } from "@/components/Auth";
 type Exige = "deslogado" | "sem-perfil" | "com-perfil";
 
 /** Decide para onde o usuário vai, conforme a sessão e o perfil. */
-export function destino(sessao: unknown, perfil: unknown): string {
+export function destino(sessao: unknown, perfil: { is_admin?: boolean } | null): string {
   if (!sessao) return "/entrar";
   if (!perfil) return "/completar-perfil";
-  return "/inicio";
+  return perfil.is_admin ? "/admin" : "/inicio";
 }
 
 /** Mostra a tela só no estado certo; caso contrário, redireciona. */

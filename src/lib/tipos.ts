@@ -1,0 +1,53 @@
+export type Categoria = { id: number; slug: string; nome: string; tipo: "servico" | "encomenda" };
+
+export type Servico = { id: string; profissional_id: string; nome: string; descricao: string | null; preco: number; duracao_min: number; ativo: boolean };
+
+export type Opcao = { nome: string; valores: string[] };
+export type Produto = { id: string; profissional_id: string; nome: string; descricao: string | null; preco_base: number; opcoes: Opcao[]; antecedencia_dias: number; ativo: boolean };
+
+export type Disponibilidade = { id: string; profissional_id: string; dia_semana: number; hora_inicio: string; hora_fim: string };
+
+export type PerfilPublico = { nome: string; foto_url: string | null };
+
+export type ProfissionalLista = {
+  id: string;
+  bio: string | null;
+  nota_media: number;
+  n_avaliacoes: number;
+  categoria_id: number | null;
+  deslocamento_min: number;
+  perfil: PerfilPublico;
+  servicos: { preco: number; ativo: boolean }[];
+  produtos_encomenda: { preco_base: number; ativo: boolean }[];
+};
+
+export type Reserva = {
+  id: string;
+  vizinho_id: string;
+  profissional_id: string;
+  servico_id: string;
+  recinto_id: string;
+  torre: string | null;
+  apto: string | null;
+  inicio: string;
+  fim: string;
+  preco: number;
+  observacoes: string | null;
+  status: string;
+  confirmada_vizinho_em: string | null;
+  cancelada_por: string | null;
+  cancelada_tarde: boolean;
+  created_at: string;
+};
+
+export type Encomenda = {
+  id: string;
+  vizinho_id: string;
+  profissional_id: string;
+  produto_id: string | null;
+  data_entrega: string;
+  detalhes: string | null;
+  preco: number | null;
+  status: string;
+  created_at: string;
+};

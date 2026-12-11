@@ -1,0 +1,95 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/components/Auth";
+import { Avatar, Carregando, Estrelas, Vazio } from "@/components/UI";
+import { Marca } from "@/components/Icones";
+import { dinheiro } from "@/lib/formatos";
+import type { Categoria, ProfissionalLista } from "@/lib/tipos";
+
+export function Busca() {
+  const { perfil } = useAuth();
+  const [categorias, setCategorias] = useState<Categoria[]>([]);
+  const [profs, setProfs] = useState<ProfissionalLista[] | null>(null);
+  const [favoritos, setFavoritos] = useState<string[]>([]);
+  const [texto, setTexto] = useState("");
+  const [filtro, setFiltro] = useState<number | "fav" | null>(null);
+
+  useEffect(() => {
+    if (!perfil?.recinto_id) return;
+    const sb = supabase();
+    sb.from("categorias").select("*").order("ordem").then(({ data }) => setCategorias((data as Categoria[]) ?? []));
+    sb.from("favoritos").select("profissional_id").then(({ data }) => setFavoritos((data ?? []).map((f) => f.profissional_id as string)));
+    sb.from("profissionais")
+      .select("id, bio, nota_media, n_avaliacoes, categoria_id, deslocamento_min, perfil:profiles!profissionais_id_fkey(nome, foto_url), servicos(preco, ativo), produtos_encomenda(preco_base, ativo), profissional_recintos!inner(recinto_id)")
+      .eq("profissional_recintos.recinto_id", perfil.recinto_id)
+      .order("nota_media", { ascending: false })
+      .then(({ data }) => setProfs((data as unknown as ProfissionalLista[]) ?? []));
+  }, [perfil?.recinto_id]);
+
+  const nomeCategoria = useMemo(() => Object.fromEntries(categorias.map((c) => [c.id, c.nome])), [categorias]);
+
+  const visiveis = (profs ?? []).filter((p) => {
+    if (filtro === "fav" && !favoritos.includes(p.id)) return false;
+    if (typeof filtro === "number" && p.categoria_id !== filtro) return false;
+    const t = texto.trim().toLowerCase();
+    if (t && !`${p.perfil.nome} ${nomeCategoria[p.categoria_id ?? 0] ?? ""} ${p.bio ?? ""}`.toLowerCase().includes(t)) return false;
+    return true;
+  });
+
+  const precoMinimo = (p: ProfissionalLista) => {
+    const precos = [
+      ...p.servicos.filter((s) => s.ativo).map((s) => Number(s.preco)),
+      ...p.produtos_encomenda.filter((s) => s.ativo).map((s) => Number(s.preco_base)),
+    ];
+    return precos.length ? Math.min(...precos) : null;
+  };
+
+  return (
+    <>
+      <div className="linha" style={{ justifyContent: "space-between" }}>
+        <div style={{ flex: "none" }}><Marca /></div>
+      </div>
+      <div>
+        <h1>Olá, {perfil?.nome.split(" ")[0]}!</h1>
+        <p className="suave">Do que você precisa hoje?</p>
+      </div>
+      <input type="search" placeholder="Buscar manicure, bolo, eletricista…" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <div className="rolagem-h">
+        <button className={"chip" + (filtro === null ? " ativo" : "")} onClick={() => setFiltro(null)}>Todos</button>
+        <button className={"chip" + (filtro === "fav" ? " ativo" : "")} onClick={() => setFiltro("fav")}>♥ Favoritos</button>
+        {categorias.map((c) => (
+          <button key={c.id} className={"chip" + (filtro === c.id ? " ativo" : "")} onClick={() => setFiltro(c.id)} style={{ flex: "none" }}>
+            {c.nome}
+          </button>
+        ))}
+      </div>
+
+      {profs === null ? <Carregando /> : visiveis.length === 0 ? (
+        <Vazio
+          titulo={filtro === "fav" ? "Você ainda não tem favoritos" : "Nenhum profissional encontrado"}
+          texto={filtro === "fav" ? "Toque no coração no perfil de um profissional para guardá-lo aqui." : "Tente outra categoria ou outra palavra."}
+        />
+      ) : (
+        <div className="lista">
+          {visiveis.map((p) => {
+            const preco = precoMinimo(p);
+            return (
+              <Link key={p.id} href={`/p/${p.id}`} className="item">
+                <Avatar nome={p.perfil.nome} foto={p.perfil.foto_url} tamanho={56} />
+                <div className="item-corpo">
+                  <span className="item-titulo cortar">{p.perfil.nome} {favoritos.includes(p.id) && <span style={{ color: "var(--terracota)" }}>♥</span>}</span>
+                  <span className="suave">{nomeCategoria[p.categoria_id ?? 0] ?? ""}</span>
+                  <Estrelas nota={p.nota_media} total={p.n_avaliacoes} />
+                </div>
+                {preco !== null && <div className="centro"><span className="suave" style={{ fontSize: 12 }}>a partir de</span><br /><span className="preco">{dinheiro(preco)}</span></div>}
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}
