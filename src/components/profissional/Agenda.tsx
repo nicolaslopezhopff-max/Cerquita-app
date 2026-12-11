@@ -11,6 +11,8 @@ import { Marca } from "@/components/Icones";
 import { dataCurta, dataSP, dinheiro, diaLongo, hora, instante, somarDias } from "@/lib/formatos";
 import type { Encomenda, Reserva } from "@/lib/tipos";
 
+const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
 type Viz = { nome: string; torre: string | null; apto: string | null } | null;
 type R = Reserva & { servico: { nome: string } | null; vizinho: Viz };
 type E = Encomenda & { produto: { nome: string } | null; vizinho: Viz };
@@ -119,7 +121,7 @@ export function Agenda() {
                 <strong style={{ flex: "none" }}>{r.servico?.nome}</strong>
                 <span className="preco" style={{ flex: "none" }}>{dinheiro(r.preco)}</span>
               </div>
-              <span>{diaLongo(r.inicio)} às <strong>{hora(r.inicio)}</strong></span>
+              <span>{maiuscula(diaLongo(r.inicio))} às <strong>{hora(r.inicio)}</strong></span>
               <span className="suave">{r.vizinho?.nome} · Torre {r.torre}, apto {r.apto}</span>
               {r.observacoes && <span className="suave">“{r.observacoes}”</span>}
               <div className="acoes">
@@ -152,7 +154,7 @@ export function Agenda() {
         {Object.keys(porDia).length === 0 ? <Vazio titulo="Nenhum atendimento confirmado" texto="Quando você aceitar um pedido, ele aparece aqui." /> :
           Object.entries(porDia).map(([dia, lista]) => (
             <div key={dia} className="pilha" style={{ gap: 8 }}>
-              <strong style={{ textTransform: "capitalize" }}>{dia === hoje ? "Hoje" : dia === somarDias(hoje, 1) ? "Amanhã" : diaLongo(instante(dia, "12:00"))}</strong>
+              <strong>{dia === hoje ? "Hoje" : dia === somarDias(hoje, 1) ? "Amanhã" : maiuscula(diaLongo(instante(dia, "12:00")))}</strong>
               {lista.map((r) => {
                 const comecou = new Date(r.inicio).getTime() <= agora;
                 const perto = new Date(r.inicio).getTime() - agora < 24 * 3600_000;

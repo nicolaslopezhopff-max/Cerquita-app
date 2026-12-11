@@ -35,7 +35,7 @@ function Conteudo() {
     const sb = supabase();
     const { data } = await sb.from("mensagens").select("*").eq("conversa_id", id).order("created_at").limit(500);
     setMsgs((data as Msg[]) ?? []);
-    sb.rpc("marcar_lidas", { p_conversa: id });
+    await sb.rpc("marcar_lidas", { p_conversa: id }); // o cliente do Supabase só executa com await
   }, [id]);
 
   useEffect(() => {

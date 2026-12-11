@@ -36,9 +36,9 @@ function Painel() {
 
   return (
     <main className="tela tela-larga">
-      <div className="linha" style={{ justifyContent: "space-between" }}>
+      <div className="linha" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
         <div style={{ flex: "none" }} className="linha"><Marca /><span className="etiqueta terracota" style={{ flex: "none" }}>Admin</span></div>
-        <div className="linha" style={{ flex: "none" }}>
+        <div className="linha" style={{ flex: "none", marginLeft: "auto" }}>
           <Link href="/inicio" className="botao botao-secundario botao-pequeno">Ver o app</Link>
           <button className="botao botao-texto botao-pequeno" onClick={sair}>Sair</button>
         </div>
@@ -135,7 +135,7 @@ function Profissionais({ setMsg }: { setMsg: (m: Msg) => void }) {
               <span className="suave">
                 {p.teste_ate >= hoje ? `Teste até ${dataCurta(instante(p.teste_ate, "12:00"))}` : "Teste terminado"} · Plano {p.plano === "teste" ? "não escolhido" : p.plano}
                 {" "}· {p.servicos.length} serviço(s) · {p.disponibilidade.length ? "com horários" : "sem horários"}
-                {" "}· ★ {p.n_avaliacoes ? Number(p.nota_media).toFixed(1) : "–"} · {penal[p.id] ?? 0} penalização(ões)
+                {" "}· ★ {p.n_avaliacoes ? Number(p.nota_media).toFixed(1).replace(".", ",") : "–"} · {penal[p.id] ?? 0} penalização(ões)
               </span>
             </div>
           </div>
