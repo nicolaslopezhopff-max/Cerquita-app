@@ -8,6 +8,7 @@ import { Avatar, Carregando, Estrelas, Vazio } from "@/components/UI";
 import { Marca } from "@/components/Icones";
 import { dinheiro } from "@/lib/formatos";
 import type { Categoria, ProfissionalLista } from "@/lib/tipos";
+import { pontuar } from "@/lib/busca";
 
 export function Busca() {
   const { perfil } = useAuth();
@@ -23,21 +24,30 @@ export function Busca() {
     sb.from("categorias").select("*").order("ordem").then(({ data }) => setCategorias((data as Categoria[]) ?? []));
     sb.from("favoritos").select("profissional_id").then(({ data }) => setFavoritos((data ?? []).map((f) => f.profissional_id as string)));
     sb.from("profissionais")
-      .select("id, bio, nota_media, n_avaliacoes, categoria_id, deslocamento_min, perfil:profiles!profissionais_id_fkey(nome, foto_url), servicos(preco, ativo), produtos_encomenda(preco_base, ativo), profissional_recintos!inner(recinto_id)")
+      .select("id, bio, nota_media, n_avaliacoes, categoria_id, deslocamento_min, perfil:profiles!profissionais_id_fkey(nome, foto_url), servicos(nome, descricao, preco, ativo), produtos_encomenda(nome, descricao, preco_base, ativo), profissional_recintos!inner(recinto_id)")
       .eq("profissional_recintos.recinto_id", perfil.recinto_id)
       .order("nota_media", { ascending: false })
       .then(({ data }) => setProfs((data as unknown as ProfissionalLista[]) ?? []));
   }, [perfil?.recinto_id]);
 
   const nomeCategoria = useMemo(() => Object.fromEntries(categorias.map((c) => [c.id, c.nome])), [categorias]);
+  const slugCategoria = useMemo(() => Object.fromEntries(categorias.map((c) => [c.id, c.slug])), [categorias]);
 
-  const visiveis = (profs ?? []).filter((p) => {
-    if (filtro === "fav" && !favoritos.includes(p.id)) return false;
-    if (typeof filtro === "number" && p.categoria_id !== filtro) return false;
-    const t = texto.trim().toLowerCase();
-    if (t && !`${p.perfil.nome} ${nomeCategoria[p.categoria_id ?? 0] ?? ""} ${p.bio ?? ""}`.toLowerCase().includes(t)) return false;
-    return true;
-  });
+  // Busca por sinônimos e sem acentos; os mais relevantes primeiro
+  const visiveis = (profs ?? [])
+    .filter((p) => !(filtro === "fav" && !favoritos.includes(p.id)) && !(typeof filtro === "number" && p.categoria_id !== filtro))
+    .map((p) => ({
+      p,
+      pontos: pontuar(texto, {
+        categoriaSlug: slugCategoria[p.categoria_id ?? 0],
+        textos: [p.perfil.nome, nomeCategoria[p.categoria_id ?? 0], p.bio,
+          ...p.servicos.filter((s) => s.ativo).flatMap((s) => [s.nome, s.descricao]),
+          ...p.produtos_encomenda.filter((s) => s.ativo).flatMap((s) => [s.nome, s.descricao])],
+      }),
+    }))
+    .filter((x) => x.pontos > 0)
+    .sort((a, b) => b.pontos - a.pontos)
+    .map((x) => x.p);
 
   const precoMinimo = (p: ProfissionalLista) => {
     const precos = [
@@ -56,7 +66,7 @@ export function Busca() {
         <h1>Olá, {perfil?.nome.split(" ")[0]}!</h1>
         <p className="suave">Do que você precisa hoje?</p>
       </div>
-      <input type="search" placeholder="Buscar manicure, bolo, eletricista…" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <input type="search" placeholder="O que você procura? Ex.: corte de cabelo, bolo…" value={texto} onChange={(e) => setTexto(e.target.value)} />
       <div className="rolagem-h">
         <button className={"chip" + (filtro === null ? " ativo" : "")} onClick={() => setFiltro(null)}>Todos</button>
         <button className={"chip" + (filtro === "fav" ? " ativo" : "")} onClick={() => setFiltro("fav")}>♥ Favoritos</button>

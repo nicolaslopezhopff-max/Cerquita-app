@@ -17,8 +17,8 @@ export type ProfissionalLista = {
   categoria_id: number | null;
   deslocamento_min: number;
   perfil: PerfilPublico;
-  servicos: { preco: number; ativo: boolean }[];
-  produtos_encomenda: { preco_base: number; ativo: boolean }[];
+  servicos: { nome: string; descricao: string | null; preco: number; ativo: boolean }[];
+  produtos_encomenda: { nome: string; descricao: string | null; preco_base: number; ativo: boolean }[];
 };
 
 export type Reserva = {
