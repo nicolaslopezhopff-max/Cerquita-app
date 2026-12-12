@@ -9,6 +9,7 @@ import { Marca } from "@/components/Icones";
 import { dinheiro } from "@/lib/formatos";
 import type { Categoria, ProfissionalLista } from "@/lib/tipos";
 import { pontuar } from "@/lib/busca";
+import { BlocoCategoria, EtiquetaCategoria } from "@/components/Categorias";
 
 export function Busca() {
   const { perfil } = useAuth();
@@ -59,22 +60,25 @@ export function Busca() {
 
   return (
     <>
-      <div className="linha" style={{ justifyContent: "space-between" }}>
-        <div style={{ flex: "none" }}><Marca /></div>
+      <div className="hero">
+        <div className="linha" style={{ justifyContent: "space-between" }}>
+          <div style={{ flex: "none" }}><Marca clara /></div>
+        </div>
+        <div>
+          <h1>Olá, {perfil?.nome.split(" ")[0]}!</h1>
+          <p>Do que você precisa hoje?</p>
+        </div>
+        <input type="search" placeholder="Ex.: corte de cabelo, manicure, bolo…" value={texto} onChange={(e) => setTexto(e.target.value)} />
       </div>
-      <div>
-        <h1>Olá, {perfil?.nome.split(" ")[0]}!</h1>
-        <p className="suave">Do que você precisa hoje?</p>
-      </div>
-      <input type="search" placeholder="O que você procura? Ex.: corte de cabelo, bolo…" value={texto} onChange={(e) => setTexto(e.target.value)} />
-      <div className="rolagem-h">
-        <button className={"chip" + (filtro === null ? " ativo" : "")} onClick={() => setFiltro(null)}>Todos</button>
-        <button className={"chip" + (filtro === "fav" ? " ativo" : "")} onClick={() => setFiltro("fav")}>♥ Favoritos</button>
+
+      <div className="rolagem-h" style={{ paddingTop: 2 }}>
         {categorias.map((c) => (
-          <button key={c.id} className={"chip" + (filtro === c.id ? " ativo" : "")} onClick={() => setFiltro(c.id)} style={{ flex: "none" }}>
-            {c.nome}
-          </button>
+          <BlocoCategoria key={c.id} slug={c.slug} nome={c.nome} ativo={filtro === c.id} onClick={() => setFiltro(filtro === c.id ? null : c.id)} />
         ))}
+      </div>
+      <div className="linha" style={{ justifyContent: "flex-start", gap: 8 }}>
+        <button className={"chip" + (filtro === null ? " ativo" : "")} style={{ flex: "none" }} onClick={() => setFiltro(null)}>Todos</button>
+        <button className={"chip" + (filtro === "fav" ? " ativo" : "")} style={{ flex: "none" }} onClick={() => setFiltro("fav")}>♥ Favoritos</button>
       </div>
 
       {profs === null ? <Carregando /> : visiveis.length === 0 ? (
@@ -91,7 +95,7 @@ export function Busca() {
                 <Avatar nome={p.perfil.nome} foto={p.perfil.foto_url} tamanho={56} />
                 <div className="item-corpo">
                   <span className="item-titulo cortar">{p.perfil.nome} {favoritos.includes(p.id) && <span style={{ color: "var(--terracota)" }}>♥</span>}</span>
-                  <span className="suave">{nomeCategoria[p.categoria_id ?? 0] ?? ""}</span>
+                  <span><EtiquetaCategoria slug={slugCategoria[p.categoria_id ?? 0]} nome={nomeCategoria[p.categoria_id ?? 0]} /></span>
                   <Estrelas nota={p.nota_media} total={p.n_avaliacoes} />
                 </div>
                 {preco !== null && <div className="centro"><span className="suave" style={{ fontSize: 12 }}>a partir de</span><br /><span className="preco">{dinheiro(preco)}</span></div>}

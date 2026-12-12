@@ -33,9 +33,9 @@ export const IconeGoogle = ({ tamanho = 20 }: P) => (
   </svg>
 );
 
-export function Marca() {
+export function Marca({ clara }: { clara?: boolean }) {
   return (
-    <div className="marca">
+    <div className={"marca" + (clara ? " marca-clara" : "")}>
       <div className="marca-icone"><IconeMarca /></div>
       <span className="marca-nome">Cerquita</span>
     </div>

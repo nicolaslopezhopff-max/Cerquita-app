@@ -10,11 +10,12 @@ import { Guarda } from "@/components/Guarda";
 import { Avatar, Carregando, Casca, Estrelas, Folha, I, Topo, Vazio } from "@/components/UI";
 import { dataCurta, dinheiro, duracao } from "@/lib/formatos";
 import type { Produto, Servico } from "@/lib/tipos";
+import { EtiquetaCategoria } from "@/components/Categorias";
 
 type Detalhe = {
   id: string; bio: string | null; nota_media: number; n_avaliacoes: number;
   perfil: { nome: string; foto_url: string | null };
-  categoria: { nome: string } | null;
+  categoria: { nome: string; slug: string } | null;
 };
 type Avaliacao = { nota: number; comentario: string | null; created_at: string; autor: string };
 
@@ -41,7 +42,7 @@ function Conteudo() {
   useEffect(() => {
     const sb = supabase();
     sb.from("profissionais")
-      .select("id, bio, nota_media, n_avaliacoes, perfil:profiles!profissionais_id_fkey(nome, foto_url), categoria:categorias(nome)")
+      .select("id, bio, nota_media, n_avaliacoes, perfil:profiles!profissionais_id_fkey(nome, foto_url), categoria:categorias(nome, slug)")
       .eq("id", id).maybeSingle()
       .then(({ data }) => setProf((data as unknown as Detalhe) ?? null));
     sb.from("servicos").select("*").eq("profissional_id", id).eq("ativo", true).order("preco")
@@ -90,7 +91,7 @@ function Conteudo() {
         <Avatar nome={prof.perfil.nome} foto={prof.perfil.foto_url} tamanho={104} />
         <h1>{prof.perfil.nome}</h1>
         <div className="linha" style={{ justifyContent: "center", gap: 8 }}>
-          {prof.categoria && <span className="etiqueta terracota" style={{ flex: "none" }}>{prof.categoria.nome}</span>}
+          {prof.categoria && <span style={{ flex: "none" }}><EtiquetaCategoria slug={prof.categoria.slug} nome={prof.categoria.nome} /></span>}
           <span style={{ flex: "none" }}><Estrelas nota={prof.nota_media} total={prof.n_avaliacoes} /></span>
         </div>
         {prof.bio && <p style={{ whiteSpace: "pre-wrap" }}>{prof.bio}</p>}
