@@ -54,7 +54,7 @@ function Conteudo() {
     });
     setEnviando(false);
     if (error) { setErro(mensagemErro(error)); return; }
-    router.replace("/reservas?aba=encomendas");
+    router.replace("/reservas?aba=encomendas&nova=1");
   }
 
   return (

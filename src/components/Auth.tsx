@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import { esquecerAparelho, sincronizarPush } from "@/lib/push";
 
 export type Perfil = {
   id: string;
@@ -34,6 +35,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!s) { setPerfil(null); return; }
     const { data } = await supabase().from("profiles").select("*").eq("id", s.user.id).maybeSingle();
     setPerfil((data as Perfil) ?? null);
+    if (data) sincronizarPush();
+  }, []);
+
+  // Service worker: necessário para as notificações push
+  useEffect(() => {
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -58,7 +65,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     sessao,
     perfil,
     recarregarPerfil: () => buscarPerfil(sessao),
-    sair: async () => { await supabase().auth.signOut(); setPerfil(null); },
+    sair: async () => { await esquecerAparelho(); await supabase().auth.signOut(); setPerfil(null); },
   };
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

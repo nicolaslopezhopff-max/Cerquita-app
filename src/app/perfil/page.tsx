@@ -7,8 +7,10 @@ import { enviarFoto } from "@/lib/imagem";
 import { useAuth } from "@/components/Auth";
 import { Guarda } from "@/components/Guarda";
 import { Avatar, Casca, I, Topo } from "@/components/UI";
+import { AtivarAvisos } from "@/components/Avisos";
+import { compartilhar, linkWhatsApp, urlAbsoluta } from "@/lib/compartilhar";
 import { dataCurta, dataSP, dinheiro, instante } from "@/lib/formatos";
-import type { Categoria } from "@/lib/tipos";
+import { FORMAS_PAGAMENTO, type Categoria } from "@/lib/tipos";
 
 export default function Perfil() {
   return <Guarda exige="com-perfil"><Conteudo /></Guarda>;
@@ -81,7 +83,9 @@ function Conteudo() {
         <button className="botao" onClick={salvar}>Salvar</button>
       </div>
 
-      {souProf && <PerfilProfissional setMsg={setMsg} />}
+      <AtivarAvisos />
+      {souProf ? <PerfilProfissional setMsg={setMsg} /> : <ConvidarVizinhos setMsg={setMsg} />}
+      <IndicarProfissional />
 
       {penalizacoes.length > 0 && (
         <div className="secao">
@@ -96,7 +100,10 @@ function Conteudo() {
   );
 }
 
-type DadosProf = { bio: string | null; categoria_id: number | null; plano: string; teste_ate: string };
+type DadosProf = {
+  bio: string | null; categoria_id: number | null; plano: string; teste_ate: string;
+  confirmacao_automatica: boolean; formas_pagamento: string[]; experiencia_anos: number | null;
+};
 type Cobranca = { id: string; tipo: string; valor: number; referencia: string | null; pago: boolean; created_at: string };
 type Numeros = { atendimentos: number; receitaMes: number; clientes: number; novosMes: number; repetem: number; nota: number; avaliacoes: number };
 
@@ -104,6 +111,7 @@ function PerfilProfissional({ setMsg }: { setMsg: (m: Msg) => void }) {
   const { perfil } = useAuth();
   const [dados, setDados] = useState<DadosProf | null>(null);
   const [bio, setBio] = useState("");
+  const [experiencia, setExperiencia] = useState("");
   const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [fotos, setFotos] = useState<{ id: string; url: string }[]>([]);
   const [cobrancas, setCobrancas] = useState<Cobranca[]>([]);
@@ -115,7 +123,7 @@ function PerfilProfissional({ setMsg }: { setMsg: (m: Msg) => void }) {
     if (!perfil) return;
     const sb = supabase();
     const [p, c, f, cb, cfg, r, e] = await Promise.all([
-      sb.from("profissionais").select("bio, categoria_id, plano, teste_ate, nota_media, n_avaliacoes").eq("id", perfil.id).single(),
+      sb.from("profissionais").select("bio, categoria_id, plano, teste_ate, nota_media, n_avaliacoes, confirmacao_automatica, formas_pagamento, experiencia_anos").eq("id", perfil.id).single(),
       sb.from("categorias").select("*").order("ordem"),
       sb.from("fotos_profissional").select("id, url").eq("profissional_id", perfil.id).order("ordem"),
       sb.from("cobrancas").select("*").eq("profissional_id", perfil.id).order("created_at", { ascending: false }),
@@ -125,6 +133,7 @@ function PerfilProfissional({ setMsg }: { setMsg: (m: Msg) => void }) {
     ]);
     setDados(p.data as DadosProf);
     setBio(p.data?.bio ?? "");
+    setExperiencia(p.data?.experiencia_anos != null ? String(p.data.experiencia_anos) : "");
     setCategorias((c.data as Categoria[]) ?? []);
     setFotos(f.data ?? []);
     setCobrancas((cb.data as Cobranca[]) ?? []);
@@ -208,6 +217,27 @@ function PerfilProfissional({ setMsg }: { setMsg: (m: Msg) => void }) {
           <textarea rows={4} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Sua experiência, o que você leva, como trabalha…" />
         </div>
         <button className="botao botao-secundario" onClick={() => salvar({ bio: bio.trim() || null })}>Salvar descrição</button>
+        <div className="linha" style={{ alignItems: "flex-end" }}>
+          <div className="campo">
+            <label htmlFor="experiencia">Anos de experiência</label>
+            <input id="experiencia" inputMode="numeric" maxLength={2} value={experiencia} onChange={(e) => setExperiencia(e.target.value.replace(/\D/g, ""))} placeholder="Ex.: 5" />
+          </div>
+          <button className="botao botao-secundario" style={{ flex: "none", width: "auto" }}
+            onClick={() => salvar({ experiencia_anos: experiencia ? Math.min(60, Number(experiencia)) : null })}>Salvar</button>
+        </div>
+        <div className="campo">
+          <label>Formas de pagamento que você aceita</label>
+          <div className="chips">
+            {FORMAS_PAGAMENTO.map((f) => {
+              const ativo = dados.formas_pagamento?.includes(f);
+              return (
+                <button key={f} className={"chip" + (ativo ? " ativo" : "")} onClick={() => salvar({
+                  formas_pagamento: ativo ? dados.formas_pagamento.filter((x) => x !== f) : [...(dados.formas_pagamento ?? []), f],
+                })}>{f}</button>
+              );
+            })}
+          </div>
+        </div>
         <div className="campo">
           <label>Fotos dos seus trabalhos ({fotos.length}/6)</label>
           <div className="rolagem-h">
@@ -223,6 +253,31 @@ function PerfilProfissional({ setMsg }: { setMsg: (m: Msg) => void }) {
           </div>
           <input ref={entradaFotos} type="file" accept="image/*" multiple hidden onChange={(e) => adicionarFotos(e.target.files)} />
         </div>
+      </div>
+
+      <div className="cartao pilha">
+        <h2>Reservas</h2>
+        <label className="interruptor">
+          <span>
+            <strong style={{ display: "block" }}>Confirmar reservas automaticamente</strong>
+            <span className="suave">O morador escolhe um horário livre e já fica confirmado, sem você precisar aceitar. Quem confirma na hora recebe mais reservas.</span>
+          </span>
+          <input type="checkbox" checked={dados.confirmacao_automatica} onChange={(e) => salvar({ confirmacao_automatica: e.target.checked })} />
+        </label>
+      </div>
+
+      <div className="cartao pilha">
+        <h2>Divulgue seu cartão</h2>
+        <span className="suave">Um link com seus serviços, preços e avaliações para colocar no Instagram ou mandar no WhatsApp. Clientes antigos reservam pelo Cerquita e deixam avaliação.</span>
+        <div className="acoes">
+          <a className="botao botao-verde" target="_blank" rel="noopener noreferrer"
+            href={linkWhatsApp(`Agora dá para agendar comigo pelo Cerquita: ${urlAbsoluta(`/c/${perfil?.id}`)}`)}>WhatsApp</a>
+          <button className="botao botao-secundario" onClick={async () => {
+            const r = await compartilhar({ titulo: perfil?.nome ?? "Cerquita", texto: "Agende comigo pelo Cerquita:", url: urlAbsoluta(`/c/${perfil?.id}`) });
+            if (r === "copiado") setMsg({ tipo: "ok", texto: "Link do cartão copiado." });
+          }}>Compartilhar</button>
+        </div>
+        <Link href={`/c/${perfil?.id}`} className="link-pequeno">Ver meu cartão</Link>
       </div>
 
       <div className="cartao pilha" id="plano">
@@ -256,5 +311,43 @@ function PerfilProfissional({ setMsg }: { setMsg: (m: Msg) => void }) {
         {cobrancas.some((c) => c.pago) && <span className="suave">Já pago: {dinheiro(cobrancas.filter((c) => c.pago).reduce((s, c) => s + Number(c.valor), 0))}</span>}
       </div>
     </>
+  );
+}
+
+/** Morador: chamar vizinhos (com o código do condomínio pronto na mensagem) */
+function ConvidarVizinhos({ setMsg }: { setMsg: (m: Msg) => void }) {
+  const [convite, setConvite] = useState<{ condominio: string; codigo: string } | null>(null);
+  useEffect(() => {
+    supabase().rpc("meu_codigo_condominio").then(({ data }) => setConvite(((data as { condominio: string; codigo: string }[]) ?? [])[0] ?? null));
+  }, []);
+  if (!convite) return null;
+  const texto = `Oi! Estou usando o Cerquita, o app de serviços do nosso condomínio (${convite.condominio}): manicure, cabeleireiro, reparos, bolos… com profissionais avaliados pelos vizinhos. Cadastre-se em ${urlAbsoluta("/cadastro")} com o código ${convite.codigo}.`;
+  return (
+    <div className="cartao pilha">
+      <h2>Convide seus vizinhos</h2>
+      <span className="suave">Quanto mais vizinhos, mais avaliações e mais profissionais querendo atender o condomínio.</span>
+      <div className="codigo-destaque"><span>Código do condomínio</span><strong>{convite.codigo}</strong></div>
+      <div className="acoes">
+        <a className="botao botao-verde" href={linkWhatsApp(texto)} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        <button className="botao botao-secundario" onClick={async () => {
+          if ((await compartilhar({ titulo: "Cerquita", texto })) === "copiado") setMsg({ tipo: "ok", texto: "Convite copiado." });
+        }}>Compartilhar</button>
+      </div>
+    </div>
+  );
+}
+
+/** Todos: indicar um profissional de confiança para entrar no Cerquita */
+function IndicarProfissional() {
+  const texto = `Oi! Os moradores do meu condomínio contratam serviços pelo Cerquita. Você pode se cadastrar como profissional (2 meses grátis) e receber clientes pertinho: ${typeof window !== "undefined" ? urlAbsoluta("/cadastro") : ""}`;
+  return (
+    <div className="cartao chamada chamada-petroleo" style={{ padding: 14 }}>
+      <span className="chamada-icone">🤝</span>
+      <div className="item-corpo">
+        <strong>Conhece um bom profissional?</strong>
+        <span className="suave">Manicure, diarista, confeiteira, eletricista… Mande o convite.</span>
+      </div>
+      <a className="botao botao-secundario botao-pequeno" style={{ flex: "none" }} href={linkWhatsApp(texto)} target="_blank" rel="noopener noreferrer">Indicar</a>
+    </div>
   );
 }

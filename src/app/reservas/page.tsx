@@ -5,15 +5,19 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase, mensagemErro } from "@/lib/supabase";
 import { abrirConversa } from "@/lib/conversa";
+import { adicionarAoCalendario } from "@/lib/calendario";
 import { useAuth } from "@/components/Auth";
 import { Guarda } from "@/components/Guarda";
 import { Avatar, Carregando, Casca, Etiqueta, Folha, STATUS_ENCOMENDA, STATUS_RESERVA, Topo, Vazio } from "@/components/UI";
+import { EtiquetaCategoria } from "@/components/Categorias";
 import { dataCurta, dinheiro, hora, instante, quando } from "@/lib/formatos";
 import type { Encomenda, Reserva } from "@/lib/tipos";
 
 type Prof = { id: string; perfil: { nome: string; foto_url: string | null } };
 type R = Reserva & { servico: { nome: string } | null; prof: Prof; avaliacoes: { id: string }[] };
 type E = Encomenda & { produto: { nome: string } | null; prof: Prof; avaliacoes: { id: string }[] };
+type Pedido = { id: string; titulo: string; status: string; created_at: string; expira_em: string; categoria: { nome: string; slug: string } | null; propostas: { id: string }[] };
+type Aba = "proximas" | "encomendas" | "orcamentos" | "historico";
 
 type Acao = { tipo: "cancelar"; r: R } | { tipo: "avaliar"; profId: string; reservaId?: string; encomendaId?: string; nome: string } | { tipo: "cancelar-enc"; e: E } | { tipo: "ausencia"; r: R };
 
@@ -24,9 +28,10 @@ export default function Reservas() {
 function Conteudo() {
   const { perfil } = useAuth();
   const router = useRouter();
-  const [aba, setAba] = useState<"proximas" | "encomendas" | "historico">("proximas");
+  const [aba, setAba] = useState<Aba>("proximas");
   const [reservas, setReservas] = useState<R[] | null>(null);
   const [encomendas, setEncomendas] = useState<E[]>([]);
+  const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [acao, setAcao] = useState<Acao | null>(null);
   const [nota, setNota] = useState(0);
   const [comentario, setComentario] = useState("");
@@ -35,20 +40,32 @@ function Conteudo() {
   useEffect(() => {
     if (perfil?.tipo === "profissional") router.replace("/inicio");
     const q = new URLSearchParams(window.location.search);
-    if (q.get("nova")) setMsg({ tipo: "ok", texto: "Pedido enviado! O profissional vai confirmar o horário." });
-    if (q.get("aba") === "encomendas") { setAba("encomendas"); setMsg({ tipo: "ok", texto: "Encomenda enviada! Você será avisado quando o profissional responder." }); }
+    const a = q.get("aba");
+    if (a === "encomendas" || a === "orcamentos" || a === "historico") setAba(a);
+    if (q.get("nova") && a === "encomendas") setMsg({ tipo: "ok", texto: "Encomenda enviada! Você será avisado quando o profissional responder." });
+    else if (q.get("nova")) {
+      const conf = q.get("conf") === "1";
+      const rec = Number(q.get("rec") ?? 0);
+      let texto = conf ? "Reserva confirmada! Ela já está na sua agenda." : "Pedido enviado! O profissional vai confirmar o horário.";
+      if (rec) texto = `${rec} reservas ${conf ? "confirmadas" : "enviadas"} (repetição).` + (q.get("falhas") ? ` Não deu para reservar em ${q.get("falhas")}: o horário já estava ocupado.` : "");
+      setMsg({ tipo: "ok", texto });
+    }
   }, [perfil?.tipo, router]);
 
   const carregar = useCallback(async () => {
+    if (!perfil) return;
     const sb = supabase();
     const prof = "prof:profissionais(id, perfil:profiles!profissionais_id_fkey(nome, foto_url))";
-    const [r, e] = await Promise.all([
-      sb.from("reservas").select(`*, servico:servicos(nome), ${prof}, avaliacoes(id)`).order("inicio", { ascending: true }),
-      sb.from("encomendas").select(`*, produto:produtos_encomenda(nome), ${prof}, avaliacoes(id)`).order("data_entrega", { ascending: true }),
+    // Filtra pelo morador: a conta de admin consegue ler tudo e veria as reservas de todos
+    const [r, e, p] = await Promise.all([
+      sb.from("reservas").select(`*, servico:servicos(nome), ${prof}, avaliacoes(id)`).eq("vizinho_id", perfil.id).order("inicio", { ascending: true }),
+      sb.from("encomendas").select(`*, produto:produtos_encomenda(nome), ${prof}, avaliacoes(id)`).eq("vizinho_id", perfil.id).order("data_entrega", { ascending: true }),
+      sb.from("pedidos").select("id, titulo, status, created_at, expira_em, categoria:categorias(nome, slug), propostas(id)").eq("vizinho_id", perfil.id).order("created_at", { ascending: false }),
     ]);
     setReservas((r.data as unknown as R[]) ?? []);
     setEncomendas((e.data as unknown as E[]) ?? []);
-  }, []);
+    setPedidos((p.data as unknown as Pedido[]) ?? []);
+  }, [perfil]);
   useEffect(() => { carregar(); }, [carregar]);
 
   async function rodar(fn: () => PromiseLike<{ error: unknown }>, ok: string) {
@@ -86,8 +103,10 @@ function Conteudo() {
             <span><strong>{quando(r.inicio)}</strong> às {hora(r.inicio)} · {dinheiro(r.preco)}</span>
           </div>
         </div>
-        <div><Etiqueta mapa={STATUS_RESERVA} status={r.status} cancelTarde={r.cancelada_tarde} />
-          {r.status === "confirmada" && r.confirmada_vizinho_em && <span className="etiqueta verde" style={{ marginLeft: 6 }}>Presença confirmada</span>}
+        <div className="linha" style={{ gap: 6, justifyContent: "flex-start", flexWrap: "wrap" }}>
+          <span style={{ flex: "none" }}><Etiqueta mapa={STATUS_RESERVA} status={r.status} cancelTarde={r.cancelada_tarde} /></span>
+          {r.status === "confirmada" && r.confirmada_vizinho_em && <span className="etiqueta verde" style={{ flex: "none" }}>Presença confirmada</span>}
+          {r.grupo_recorrencia && <span className="etiqueta" style={{ flex: "none" }}>↻ Repete</span>}
         </div>
         {r.status === "confirmada" && !comecou && perto && !r.confirmada_vizinho_em && (
           <div className="aviso aviso-info">Você vai estar em casa? Confirme para o profissional ficar tranquilo.</div>
@@ -110,20 +129,33 @@ function Conteudo() {
           {r.status === "concluida" && r.avaliacoes.length === 0 && (
             <button className="botao" onClick={() => setAcao({ tipo: "avaliar", profId: r.prof.id, reservaId: r.id, nome: r.prof.perfil.nome })}>Avaliar</button>
           )}
+          {r.status === "concluida" && <Link href={`/reservar/${r.servico_id}`} className="botao botao-secundario">Reservar de novo</Link>}
           {["pendente", "confirmada", "concluida"].includes(r.status) && (
             <button className="botao botao-secundario" onClick={async () => perfil && router.push(`/mensagens/${await abrirConversa(perfil.id, r.prof.id)}`)}>Mensagem</button>
           )}
         </div>
+        {r.status === "confirmada" && !comecou && (
+          <button className="link-pequeno" onClick={() => adicionarAoCalendario({
+            uid: r.id, titulo: `${r.servico?.nome} com ${r.prof.perfil.nome}`, inicio: r.inicio, fim: r.fim,
+            descricao: "Reservado pelo Cerquita", local: `Torre ${r.torre}, apto ${r.apto}`,
+          })}>📅 Adicionar ao calendário</button>
+        )}
       </div>
     );
   }
 
+  const statusPedido = (p: Pedido) =>
+    p.status === "aberto" && new Date(p.expira_em).getTime() < agora ? { rotulo: "Expirado", cor: "" }
+      : p.status === "aberto" ? { rotulo: "Recebendo propostas", cor: "amarela" }
+      : p.status === "contratado" ? { rotulo: "Contratado", cor: "verde" } : { rotulo: "Cancelado", cor: "" };
+
   return (
     <Casca>
       <Topo titulo="Minhas reservas" />
-      <div className="abas">
+      <div className="abas abas-4">
         <button className={"aba" + (aba === "proximas" ? " ativa" : "")} onClick={() => setAba("proximas")}>Próximas</button>
         <button className={"aba" + (aba === "encomendas" ? " ativa" : "")} onClick={() => setAba("encomendas")}>Encomendas</button>
+        <button className={"aba" + (aba === "orcamentos" ? " ativa" : "")} onClick={() => setAba("orcamentos")}>Orçamentos</button>
         <button className={"aba" + (aba === "historico" ? " ativa" : "")} onClick={() => setAba("historico")}>Histórico</button>
       </div>
       {msg && <div className={"aviso " + (msg.tipo === "ok" ? "aviso-ok" : "aviso-erro")}>{msg.texto}</div>}
@@ -151,10 +183,33 @@ function Conteudo() {
                 {e.status === "entregue" && e.avaliacoes.length === 0 && (
                   <button className="botao" onClick={() => setAcao({ tipo: "avaliar", profId: e.prof.id, encomendaId: e.id, nome: e.prof.perfil.nome })}>Avaliar</button>
                 )}
+                {e.status === "entregue" && e.produto_id && <Link href={`/encomendar/${e.produto_id}`} className="botao botao-secundario">Pedir de novo</Link>}
                 <button className="botao botao-secundario" onClick={async () => perfil && router.push(`/mensagens/${await abrirConversa(perfil.id, e.prof.id)}`)}>Mensagem</button>
               </div>
             </div>
           )) : <Vazio titulo="Nenhuma encomenda" texto="Bolos, doces e comida por encomenda aparecem aqui." />)}
+          {aba === "orcamentos" && (
+            <>
+              <Link href="/orcamentos/novo" className="botao">Pedir um orçamento</Link>
+              {pedidos.length === 0 ? (
+                <Vazio titulo="Nenhum pedido de orçamento" texto="Descreva um serviço (ex.: instalar um chuveiro, bolo para 40 pessoas) e receba propostas dos profissionais do condomínio." />
+              ) : pedidos.map((p) => {
+                const s = statusPedido(p);
+                return (
+                  <Link key={p.id} href={`/orcamentos/${p.id}`} className="item">
+                    <div className="item-corpo">
+                      <span className="item-titulo">{p.titulo}</span>
+                      <span className="linha" style={{ gap: 6, justifyContent: "flex-start", flexWrap: "wrap" }}>
+                        <span style={{ flex: "none" }}><EtiquetaCategoria slug={p.categoria?.slug} nome={p.categoria?.nome} /></span>
+                        <span className={"etiqueta " + s.cor} style={{ flex: "none" }}>{s.rotulo}</span>
+                      </span>
+                      <span className="suave">{p.propostas.length === 1 ? "1 proposta" : `${p.propostas.length} propostas`} · pedido em {dataCurta(p.created_at)}</span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </>
+          )}
         </div>
       )}
 

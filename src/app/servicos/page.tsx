@@ -9,8 +9,9 @@ import { dinheiro, duracao } from "@/lib/formatos";
 import type { Opcao, Produto, Servico } from "@/lib/tipos";
 
 const DURACOES = [15, 30, 45, 60, 75, 90, 120, 150, 180, 240];
+const RETORNOS = [7, 10, 14, 15, 21, 28, 30, 45, 60, 90];
 
-type FormServico = { id?: string; nome: string; descricao: string; preco: string; duracao_min: number; ativo: boolean };
+type FormServico = { id?: string; nome: string; descricao: string; preco: string; duracao_min: number; ativo: boolean; retorno_dias: number | null };
 type FormProduto = { id?: string; nome: string; descricao: string; preco_base: string; antecedencia_dias: string; opcoes: string; ativo: boolean };
 
 const opcoesParaTexto = (o: Opcao[]) => (o ?? []).map((x) => `${x.nome}: ${x.valores.join(", ")}`).join("\n");
@@ -50,7 +51,7 @@ function Conteudo() {
     if (!fs || !perfil) return;
     setErro("");
     if (!fs.nome.trim() || !(numero(fs.preco) >= 0) || fs.preco === "") { setErro("Preencha nome e preço."); return; }
-    const linha = { profissional_id: perfil.id, nome: fs.nome.trim(), descricao: fs.descricao.trim() || null, preco: numero(fs.preco), duracao_min: fs.duracao_min, ativo: fs.ativo };
+    const linha = { profissional_id: perfil.id, nome: fs.nome.trim(), descricao: fs.descricao.trim() || null, preco: numero(fs.preco), duracao_min: fs.duracao_min, ativo: fs.ativo, retorno_dias: fs.retorno_dias };
     const sb = supabase();
     const { error } = fs.id ? await sb.from("servicos").update(linha).eq("id", fs.id) : await sb.from("servicos").insert(linha);
     if (error) { setErro(mensagemErro(error)); return; }
@@ -79,15 +80,15 @@ function Conteudo() {
           <div className="secao">
             <div className="linha" style={{ justifyContent: "space-between" }}>
               <span className="secao-titulo" style={{ flex: "none" }}>Serviços com horário</span>
-              <button className="botao botao-texto" style={{ flex: "none" }} onClick={() => { setErro(""); setFs({ nome: "", descricao: "", preco: "", duracao_min: 60, ativo: true }); }}>{I.mais} Novo</button>
+              <button className="botao botao-texto" style={{ flex: "none" }} onClick={() => { setErro(""); setFs({ nome: "", descricao: "", preco: "", duracao_min: 60, ativo: true, retorno_dias: null }); }}>{I.mais} Novo</button>
             </div>
             {servicos.length === 0 ? <Vazio titulo="Nenhum serviço ainda" texto="Ex.: Manicure, Corte masculino, Massagem relaxante." /> : (
               <div className="lista">
                 {servicos.map((s) => (
-                  <button key={s.id} className="item" style={{ opacity: s.ativo ? 1 : 0.55 }} onClick={() => { setErro(""); setFs({ id: s.id, nome: s.nome, descricao: s.descricao ?? "", preco: String(s.preco), duracao_min: s.duracao_min, ativo: s.ativo }); }}>
+                  <button key={s.id} className="item" style={{ opacity: s.ativo ? 1 : 0.55 }} onClick={() => { setErro(""); setFs({ id: s.id, nome: s.nome, descricao: s.descricao ?? "", preco: String(s.preco), duracao_min: s.duracao_min, ativo: s.ativo, retorno_dias: s.retorno_dias }); }}>
                     <div className="item-corpo">
                       <span className="item-titulo">{s.nome}{!s.ativo && " (pausado)"}</span>
-                      <span className="suave">{duracao(s.duracao_min)}</span>
+                      <span className="suave">{duracao(s.duracao_min)}{s.retorno_dias ? ` · lembra o cliente a cada ${s.retorno_dias} dias` : ""}</span>
                     </div>
                     <span className="preco">{dinheiro(s.preco)}</span>
                   </button>
@@ -132,6 +133,14 @@ function Conteudo() {
                   {DURACOES.map((d) => <option key={d} value={d}>{duracao(d)}</option>)}
                 </select>
               </div>
+            </div>
+            <div className="campo">
+              <label htmlFor="retorno">Lembrar o cliente de voltar</label>
+              <select id="retorno" value={fs.retorno_dias ?? ""} onChange={(e) => setFs({ ...fs, retorno_dias: e.target.value ? Number(e.target.value) : null })}>
+                <option value="">Não lembrar</option>
+                {RETORNOS.map((d) => <option key={d} value={d}>{d} dias depois</option>)}
+              </select>
+              <span className="ajuda">Ex.: unhas a cada 15 dias, corte a cada 30. O cliente recebe um aviso “hora de repetir?” com o botão de reservar.</span>
             </div>
             <label className="interruptor"><span>Disponível para reservar</span><input type="checkbox" checked={fs.ativo} onChange={(e) => setFs({ ...fs, ativo: e.target.checked })} /></label>
             <button className="botao" onClick={salvarServico}>Salvar</button>

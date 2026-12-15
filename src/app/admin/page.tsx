@@ -8,10 +8,11 @@ import { Guarda } from "@/components/Guarda";
 import { Avatar, Carregando, Etiqueta, STATUS_ENCOMENDA, STATUS_RESERVA, Vazio } from "@/components/UI";
 import { Marca } from "@/components/Icones";
 import { dataCurta, dataSP, dinheiro, hora, instante, somarDias } from "@/lib/formatos";
+import { esquecerChavePublica, gerarChavesPush } from "@/lib/push";
 
-type Aba = "resumo" | "profissionais" | "moradores" | "reservas" | "cobrancas" | "denuncias" | "condominio";
+type Aba = "resumo" | "profissionais" | "moradores" | "reservas" | "orcamentos" | "cobrancas" | "denuncias" | "condominio";
 const ABAS: [Aba, string][] = [
-  ["resumo", "Resumo"], ["profissionais", "Profissionais"], ["moradores", "Moradores"], ["reservas", "Reservas"],
+  ["resumo", "Resumo"], ["profissionais", "Profissionais"], ["moradores", "Moradores"], ["reservas", "Reservas"], ["orcamentos", "Orçamentos"],
   ["cobrancas", "Cobranças"], ["denuncias", "Denúncias"], ["condominio", "Condomínio"],
 ];
 type Msg = { tipo: "ok" | "erro"; texto: string } | null;
@@ -51,6 +52,7 @@ function Painel() {
       {aba === "profissionais" && <Profissionais setMsg={setMsg} />}
       {aba === "moradores" && <Moradores />}
       {aba === "reservas" && <ReservasAdmin />}
+      {aba === "orcamentos" && <OrcamentosAdmin />}
       {aba === "cobrancas" && <Cobrancas setMsg={setMsg} />}
       {aba === "denuncias" && <Denuncias setMsg={setMsg} />}
       {aba === "condominio" && <Condominio setMsg={setMsg} />}
@@ -75,6 +77,9 @@ function Resumo() {
     [String(n("reservas_concluidas")), "atendimentos concluídos"],
     [String(n("reservas_canceladas")), "reservas canceladas"],
     [String(n("encomendas_total")), "encomendas"],
+    [`${n("pedidos_abertos")} / ${n("pedidos_contratados")}`, "orçamentos abertos / contratados"],
+    [String(n("lista_espera")), "na lista de espera"],
+    [String(n("push_ativos")), "pessoas com avisos no celular"],
     [String(n("mensagens_total")), "mensagens trocadas"],
     [r.nota_media ? String(r.nota_media).replace(".", ",") : "–", `nota média (${n("avaliacoes_total")} avaliações)`],
     [String(n("penalizacoes")), "penalizações"],
@@ -84,8 +89,55 @@ function Resumo() {
     [String(n("usuarios_sem_perfil")), "contas sem cadastro completo"],
   ];
   return (
-    <div className="numeros" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))" }}>
-      {caixas.map(([v, t]) => <div key={t} className="numero"><strong>{v}</strong><span>{t}</span></div>)}
+    <>
+      <Notificacoes />
+      <div className="numeros" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))" }}>
+        {caixas.map(([v, t]) => <div key={t} className="numero"><strong>{v}</strong><span>{t}</span></div>)}
+      </div>
+    </>
+  );
+}
+
+type EstadoPushAdmin = { configurado: boolean; url: string | null; aparelhos: number; envios_24h: number; entregues_24h: number };
+
+/** Ativa as notificações push: as chaves são geradas aqui no navegador e guardadas só no banco */
+function Notificacoes() {
+  const [e, setE] = useState<EstadoPushAdmin | null>(null);
+  const [erro, setErro] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const carregar = useCallback(() => {
+    supabase().rpc("admin_estado_push").then(({ data, error }) => { if (error) setErro(mensagemErro(error)); else setE(data as EstadoPushAdmin); });
+  }, []);
+  useEffect(() => { carregar(); }, [carregar]);
+
+  async function ativar() {
+    setErro(""); setOcupado(true);
+    try {
+      const { publica, privada } = await gerarChavesPush();
+      const { error } = await supabase().rpc("admin_configurar_push", { p_publica: publica, p_privada: privada, p_url: `${window.location.origin}/api/push` });
+      if (error) throw error;
+      esquecerChavePublica();
+      carregar();
+    } catch (x) { setErro(mensagemErro(x)); }
+    setOcupado(false);
+  }
+
+  if (!e) return erro ? <div className="aviso aviso-erro">{erro}</div> : null;
+  return (
+    <div className="cartao pilha" style={{ marginBottom: 14 }}>
+      <h2>Notificações no celular</h2>
+      {e.configurado ? (
+        <>
+          <span className="suave">Ativadas. {e.aparelhos} aparelho(s) recebendo avisos · {e.entregues_24h} de {e.envios_24h} envios entregues nas últimas 24 h.</span>
+          <span className="suave" style={{ fontSize: 13 }}>Endereço de envio: {e.url}</span>
+        </>
+      ) : (
+        <>
+          <span className="suave">Falta um passo: gerar as chaves das notificações. Elas são criadas aqui no seu navegador e guardadas só no banco do Cerquita. Depois disso, moradores e profissionais já conseguem ativar os avisos.</span>
+          <button className="botao" disabled={ocupado} onClick={ativar}>{ocupado ? "Ativando…" : "Ativar notificações"}</button>
+        </>
+      )}
+      {erro && <div className="aviso aviso-erro">{erro}</div>}
     </div>
   );
 }
@@ -222,6 +274,37 @@ function ReservasAdmin() {
         </div>
       )}
     </>
+  );
+}
+
+type PedAdmin = { id: string; titulo: string; status: string; created_at: string; expira_em: string; torre: string | null;
+  categoria: { nome: string } | null; vizinho: { nome: string } | null; propostas: { id: string; status: string }[] };
+
+function OrcamentosAdmin() {
+  const [lista, setLista] = useState<PedAdmin[] | null>(null);
+  useEffect(() => {
+    supabase().from("pedidos").select("id, titulo, status, created_at, expira_em, torre, categoria:categorias(nome), vizinho:profiles!pedidos_vizinho_id_fkey(nome), propostas(id, status)")
+      .order("created_at", { ascending: false }).limit(150).then(({ data }) => setLista((data as unknown as PedAdmin[]) ?? []));
+  }, []);
+  if (!lista) return <Carregando />;
+  if (!lista.length) return <Vazio titulo="Nenhum pedido de orçamento ainda" texto="Os moradores pedem orçamento em Reservas → Orçamentos ou quando não acham o que procuram na busca." />;
+  const agora = Date.now();
+  return (
+    <div className="cartao" style={{ overflowX: "auto", padding: 8 }}>
+      <table className="tabela">
+        <thead><tr><th>Quando</th><th>Pedido</th><th>Categoria</th><th>Morador</th><th>Propostas</th><th>Status</th></tr></thead>
+        <tbody>{lista.map((p) => (
+          <tr key={p.id}>
+            <td>{dataCurta(p.created_at)}</td><td>{p.titulo}</td><td>{p.categoria?.nome}</td>
+            <td>{p.vizinho?.nome} <span className="suave">T{p.torre}</span></td><td>{p.propostas.length}</td>
+            <td>{p.status === "contratado" ? <span className="etiqueta verde">Contratado</span>
+              : p.status === "cancelado" ? <span className="etiqueta">Cancelado</span>
+              : new Date(p.expira_em).getTime() < agora ? <span className="etiqueta">Expirado</span>
+              : <span className="etiqueta amarela">Aberto</span>}</td>
+          </tr>
+        ))}</tbody>
+      </table>
+    </div>
   );
 }
 
