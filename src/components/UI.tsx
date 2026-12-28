@@ -20,6 +20,7 @@ export const I = {
   sino: <svg {...svg}><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>,
   estrela: <svg {...svg}><path d="m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z" /></svg>,
   alerta: <svg {...svg}><path d="M12 4 2.5 20h19zM12 10v4M12 17h.01" /></svg>,
+  cartao: <svg {...svg}><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10.5h18" /></svg>,
   fechar: <svg {...svg}><path d="M6 6l12 12M18 6 6 18" /></svg>,
   mais: <svg {...svg}><path d="M12 5v14M5 12h14" /></svg>,
 };
@@ -30,11 +31,6 @@ export function Avatar({ nome, foto, tamanho = 48 }: { nome?: string | null; fot
       {!foto && iniciais(nome)}
     </div>
   );
-}
-
-export function Estrelas({ nota, total }: { nota: number; total?: number }) {
-  if (!total) return <span className="etiqueta terracota">Novo</span>;
-  return <span className="estrelas">★ {Number(nota).toFixed(1).replace(".", ",")} <span className="suave">({total})</span></span>;
 }
 
 type ItemNav = { href: string; rotulo: string; icone: React.ReactNode };
@@ -81,15 +77,6 @@ export function Casca({ children, semNav }: { children: React.ReactNode; semNav?
   );
 }
 
-export function Vazio({ titulo, texto }: { titulo: string; texto?: string }) {
-  return (
-    <div className="cartao pilha centro" style={{ padding: 28 }}>
-      <strong>{titulo}</strong>
-      {texto && <p className="suave">{texto}</p>}
-    </div>
-  );
-}
-
 export function Carregando() {
   return <div className="carregando" />;
 }
@@ -120,8 +107,3 @@ export const STATUS_ENCOMENDA: Record<string, { rotulo: string; cor: string }> =
   entregue: { rotulo: "Entregue", cor: "terracota" },
   cancelada: { rotulo: "Cancelada", cor: "" },
 };
-
-export function Etiqueta({ mapa, status, cancelTarde }: { mapa: Record<string, { rotulo: string; cor: string }>; status: string; cancelTarde?: boolean }) {
-  const s = mapa[status] ?? { rotulo: status, cor: "" };
-  return <span className={"etiqueta " + s.cor}>{cancelTarde ? "Cancelada em cima da hora" : s.rotulo}</span>;
-}

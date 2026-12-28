@@ -1,5 +1,5 @@
-/* Visual novo: busca, perfil do profissional, reservar, encomendar, reservas, mensagens, conta, orçamentos, avisos, entrada e as telas do profissional (agenda, serviços, horários).
-   Vale só para o que está dentro de .tela; as outras telas seguem com o globals.css. */
+/* Visual novo: busca, perfil do profissional, reservar, encomendar, reservas, mensagens, conta, orçamentos, avisos, entrada telas do profissional, cartão público e admin.
+   Vale só para o que está dentro de .tela. */
 
 /* Fundo e fonte da página inteira (inclui o menu inferior) quando uma dessas telas está aberta */
 body:has(.tela) {
@@ -396,3 +396,14 @@ a.aviso:active { background: var(--fundo-verde); }
 .verCartao { align-self: center; display: inline-flex; align-items: center; min-height: 44px; margin: -8px 0; font-size: 14px; font-weight: 600; color: var(--petroleo); }
 .formulario > p strong { font-weight: 600; color: var(--tinta); }
 .conta > .botaoContorno { grid-column: 1 / -1; }
+
+/* ===================== CARTÃO PÚBLICO E ADMIN ===================== */
+.valor { flex: none; font-weight: 600; white-space: nowrap; }
+.barraPerfil + .abasAdmin { margin-top: 12px; }
+.abasAdmin { overflow-x: auto; scrollbar-width: none; }
+.abasAdmin button { flex: none; margin-bottom: 0; }
+.numerosAdmin { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); }
+.quebra { overflow-wrap: anywhere; }
+.ficha { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; margin: 0; font-size: 14px; }
+.ficha dt { color: var(--cinza); }
+.ficha dd { margin: 0; overflow-wrap: anywhere; }

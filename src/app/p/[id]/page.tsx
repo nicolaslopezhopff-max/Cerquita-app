@@ -16,10 +16,6 @@ import type { Produto, Servico } from "@/lib/tipos";
 import { estilo } from "@/components/Categorias";
 import css from "@/components/Telas.module.css";
 
-const pagamento = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10.5h18" /></svg>
-);
-
 type Detalhe = {
   id: string; bio: string | null; nota_media: number; n_avaliacoes: number;
   confirmacao_automatica: boolean; formas_pagamento: string[]; experiencia_anos: number | null;
@@ -152,7 +148,7 @@ function Conteudo() {
             {!!prof.experiencia_anos && <li>{I.escudo}<span>{plural(prof.experiencia_anos, "ano", "anos")} de experiência</span></li>}
             {prof.confirmacao_automatica && <li>{I.calendario}<span>Confirma a reserva na hora</span></li>}
             {tempo && <li>{I.relogio}<span>{tempo}</span></li>}
-            {prof.formas_pagamento?.length > 0 && <li>{pagamento}<span>Aceita {prof.formas_pagamento.join(", ")}</span></li>}
+            {prof.formas_pagamento?.length > 0 && <li>{I.cartao}<span>Aceita {prof.formas_pagamento.join(", ")}</span></li>}
           </ul>
           {vizinho && <button className={css.botaoContorno} onClick={conversar}>{I.chat} Enviar mensagem</button>}
         </section>

@@ -5,8 +5,10 @@ import Link from "next/link";
 import { supabase, mensagemErro } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Guarda } from "@/components/Guarda";
-import { Avatar, Carregando, Etiqueta, STATUS_ENCOMENDA, STATUS_RESERVA, Vazio } from "@/components/UI";
-import { Marca } from "@/components/Icones";
+import { Avatar, Carregando, STATUS_ENCOMENDA, STATUS_RESERVA } from "@/components/UI";
+import { Recado, type Msg } from "@/components/Recado";
+import css from "@/components/Telas.module.css";
+import { plural } from "@/lib/estatisticas";
 import { dataCurta, dataSP, dinheiro, hora, instante, somarDias } from "@/lib/formatos";
 import { esquecerChavePublica, gerarChavesPush } from "@/lib/push";
 
@@ -15,7 +17,11 @@ const ABAS: [Aba, string][] = [
   ["resumo", "Resumo"], ["profissionais", "Profissionais"], ["moradores", "Moradores"], ["reservas", "Reservas"], ["orcamentos", "Orçamentos"],
   ["cobrancas", "Cobranças"], ["denuncias", "Denúncias"], ["condominio", "Condomínio"],
 ];
-type Msg = { tipo: "ok" | "erro"; texto: string } | null;
+
+const Vazio = ({ titulo, texto }: { titulo: string; texto?: string }) => (
+  <section className={`${css.bloco} ${css.vazio}`}><strong>{titulo}</strong>{texto && <p>{texto}</p>}</section>
+);
+const Estado = ({ cor, children }: { cor?: string; children: React.ReactNode }) => <p className={`${css.estado} ${css[cor ?? ""] ?? ""}`}>{children}</p>;
 
 export default function Admin() {
   return <Guarda exige="com-perfil"><Painel /></Guarda>;
@@ -28,34 +34,39 @@ function Painel() {
 
   if (!perfil?.is_admin) {
     return (
-      <main className="tela tela-centro">
-        <Vazio titulo="Área restrita" texto="Esta página é só para a equipe do Cerquita." />
-        <Link href="/inicio" className="botao botao-secundario">Voltar ao app</Link>
+      <main className="tela">
+        <div className={css.tela}>
+          <div className={`${css.barraPerfil} ${css.barraTitulo}`}><h1>Admin</h1></div>
+          <section className={`${css.bloco} ${css.vazio}`}>
+            <strong>Área restrita</strong><p>Esta página é só para a equipe do Cerquita.</p>
+            <Link href="/inicio" className={css.botao}>Voltar ao app</Link>
+          </section>
+        </div>
       </main>
     );
   }
 
   return (
     <main className="tela tela-larga">
-      <div className="linha" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
-        <div style={{ flex: "none" }} className="linha"><Marca /><span className="etiqueta terracota" style={{ flex: "none" }}>Admin</span></div>
-        <div className="linha" style={{ flex: "none", marginLeft: "auto" }}>
-          <Link href="/inicio" className="botao botao-secundario botao-pequeno">Ver o app</Link>
-          <button className="botao botao-texto botao-pequeno" onClick={sair}>Sair</button>
+      <div className={css.tela}>
+        <div className={`${css.barraPerfil} ${css.barraTitulo}`}>
+          <h1>Admin</h1>
+          <Link href="/inicio" className={css.barraLink}>Ver o app</Link>
+          <button className={css.sairBarra} onClick={sair}>Sair</button>
         </div>
+        <Recado msg={msg} setMsg={setMsg} />
+        <nav className={`${css.bloco} ${css.abas} ${css.abasAdmin}`}>
+          {ABAS.map(([k, r]) => <button key={k} aria-pressed={aba === k} onClick={() => { setAba(k); setMsg(null); }}>{r}</button>)}
+        </nav>
+        {aba === "resumo" && <Resumo />}
+        {aba === "profissionais" && <Profissionais setMsg={setMsg} />}
+        {aba === "moradores" && <Moradores />}
+        {aba === "reservas" && <ReservasAdmin />}
+        {aba === "orcamentos" && <OrcamentosAdmin />}
+        {aba === "cobrancas" && <Cobrancas setMsg={setMsg} />}
+        {aba === "denuncias" && <Denuncias setMsg={setMsg} />}
+        {aba === "condominio" && <Condominio setMsg={setMsg} />}
       </div>
-      <div className="abas">
-        {ABAS.map(([k, r]) => <button key={k} className={"aba" + (aba === k ? " ativa" : "")} onClick={() => { setAba(k); setMsg(null); }}>{r}</button>)}
-      </div>
-      {msg && <div className={"aviso " + (msg.tipo === "ok" ? "aviso-ok" : "aviso-erro")}>{msg.texto}</div>}
-      {aba === "resumo" && <Resumo />}
-      {aba === "profissionais" && <Profissionais setMsg={setMsg} />}
-      {aba === "moradores" && <Moradores />}
-      {aba === "reservas" && <ReservasAdmin />}
-      {aba === "orcamentos" && <OrcamentosAdmin />}
-      {aba === "cobrancas" && <Cobrancas setMsg={setMsg} />}
-      {aba === "denuncias" && <Denuncias setMsg={setMsg} />}
-      {aba === "condominio" && <Condominio setMsg={setMsg} />}
     </main>
   );
 }
@@ -69,31 +80,44 @@ function Resumo() {
   if (erro) return <div className="aviso aviso-erro">{erro}</div>;
   if (!r) return <Carregando />;
   const n = (k: string) => Number(r[k] ?? 0);
-  const caixas: [string, string][] = [
-    [String(n("vizinhos")), "moradores"],
-    [String(n("profissionais")), `profissionais (${n("em_teste")} em teste)`],
-    [`${n("plano_flex")} / ${n("plano_pro")}`, "Flex / Pro"],
-    [String(n("reservas_proximas")), "reservas futuras"],
-    [String(n("reservas_concluidas")), "atendimentos concluídos"],
-    [String(n("reservas_canceladas")), "reservas canceladas"],
-    [String(n("encomendas_total")), "encomendas"],
-    [`${n("pedidos_abertos")} / ${n("pedidos_contratados")}`, "orçamentos abertos / contratados"],
-    [String(n("lista_espera")), "na lista de espera"],
-    [String(n("push_ativos")), "pessoas com avisos no celular"],
-    [String(n("mensagens_total")), "mensagens trocadas"],
-    [r.nota_media ? String(r.nota_media).replace(".", ",") : "–", `nota média (${n("avaliacoes_total")} avaliações)`],
-    [String(n("penalizacoes")), "penalizações"],
-    [dinheiro(n("cobrancas_pendentes")), "a receber (Pix)"],
-    [dinheiro(n("cobrancas_pagas")), "já recebido"],
-    [String(n("denuncias_abertas")), "denúncias abertas"],
-    [String(n("usuarios_sem_perfil")), "contas sem cadastro completo"],
+  const grupos: [string, [string, string][]][] = [
+    ["Pessoas", [
+      [String(n("vizinhos")), "moradores"],
+      [String(n("profissionais")), `profissionais, ${n("em_teste")} em teste`],
+      [`${n("plano_flex")} / ${n("plano_pro")}`, "no Flex / no Pro"],
+      [String(n("usuarios_sem_perfil")), "contas sem cadastro completo"],
+      [String(n("push_ativos")), "pessoas com avisos no celular"],
+    ]],
+    ["Pedidos", [
+      [String(n("reservas_proximas")), "reservas futuras"],
+      [String(n("reservas_concluidas")), "atendimentos concluídos"],
+      [String(n("reservas_canceladas")), "reservas canceladas"],
+      [String(n("encomendas_total")), "encomendas"],
+      [`${n("pedidos_abertos")} / ${n("pedidos_contratados")}`, "orçamentos abertos / contratados"],
+      [String(n("lista_espera")), "na lista de espera"],
+    ]],
+    ["Dinheiro", [
+      [dinheiro(n("cobrancas_pendentes")), "a receber por Pix"],
+      [dinheiro(n("cobrancas_pagas")), "já recebido"],
+    ]],
+    ["Confiança", [
+      [r.nota_media ? String(r.nota_media).replace(".", ",") : "–", `nota média, ${plural(n("avaliacoes_total"), "avaliação", "avaliações")}`],
+      [String(n("denuncias_abertas")), "denúncias abertas"],
+      [String(n("penalizacoes")), "penalizações"],
+      [String(n("mensagens_total")), "mensagens trocadas"],
+    ]],
   ];
   return (
     <>
       <Notificacoes />
-      <div className="numeros" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))" }}>
-        {caixas.map(([v, t]) => <div key={t} className="numero"><strong>{v}</strong><span>{t}</span></div>)}
-      </div>
+      {grupos.map(([titulo, caixas]) => (
+        <section key={titulo} className={`${css.bloco} ${css.formulario}`}>
+          <h2>{titulo}</h2>
+          <div className={`${css.numeros} ${css.numerosAdmin}`}>
+            {caixas.map(([v, t]) => <div key={t}><strong>{v}</strong>{t}</div>)}
+          </div>
+        </section>
+      ))}
     </>
   );
 }
@@ -122,23 +146,23 @@ function Notificacoes() {
     setOcupado(false);
   }
 
-  if (!e) return erro ? <div className="aviso aviso-erro">{erro}</div> : null;
+  if (!e) return erro ? <div className={`aviso aviso-erro ${css.recado}`}>{erro}</div> : null;
   return (
-    <div className="cartao pilha" style={{ marginBottom: 14 }}>
+    <section className={`${css.bloco} ${css.formulario}`}>
       <h2>Notificações no celular</h2>
       {e.configurado ? (
         <>
-          <span className="suave">Ativadas. {e.aparelhos} aparelho(s) recebendo avisos · {e.entregues_24h} de {e.envios_24h} envios entregues nas últimas 24 h.</span>
-          <span className="suave" style={{ fontSize: 13 }}>Endereço de envio: {e.url}</span>
+          <p>Ativadas em {plural(e.aparelhos, "aparelho", "aparelhos")}. Nas últimas 24 h, {e.entregues_24h} de {e.envios_24h} envios foram entregues.</p>
+          <p className={css.quebra}>Endereço de envio: {e.url}</p>
         </>
       ) : (
         <>
-          <span className="suave">Falta um passo: gerar as chaves das notificações. Elas são criadas aqui no seu navegador e guardadas só no banco do Cerquita. Depois disso, moradores e profissionais já conseguem ativar os avisos.</span>
-          <button className="botao" disabled={ocupado} onClick={ativar}>{ocupado ? "Ativando…" : "Ativar notificações"}</button>
+          <p>Falta um passo: gerar as chaves das notificações. Elas são criadas aqui no seu navegador e guardadas só no banco do Cerquita. Depois disso, moradores e profissionais já conseguem ativar os avisos.</p>
+          <button className={css.botao} disabled={ocupado} onClick={ativar}>{ocupado ? "Ativando…" : "Ativar notificações"}</button>
         </>
       )}
       {erro && <div className="aviso aviso-erro">{erro}</div>}
-    </div>
+    </section>
   );
 }
 
@@ -174,34 +198,35 @@ function Profissionais({ setMsg }: { setMsg: (m: Msg) => void }) {
   if (!lista) return <Carregando />;
   if (!lista.length) return <Vazio titulo="Nenhum profissional cadastrado" />;
   const hoje = dataSP();
-  return (
-    <div className="lista">
-      {lista.map((p) => (
-        <div key={p.id} className="cartao pilha" style={{ padding: 14, gap: 8, opacity: p.oculto ? 0.7 : 1 }}>
-          <div className="linha" style={{ alignItems: "flex-start" }}>
-            <Avatar nome={p.perfil.nome} foto={p.perfil.foto_url} />
-            <div className="item-corpo">
-              <span className="item-titulo">{p.perfil.nome} {p.oculto && <span className="etiqueta vermelha">Oculto</span>}</span>
-              <span className="suave">{p.categoria?.nome} · desde {dataCurta(p.created_at)}</span>
-              <span className="suave">CPF/MEI {p.privado?.cpf_mei} · Tel. {p.privado?.telefone || "–"}</span>
-              <span className="suave">
-                {p.teste_ate >= hoje ? `Teste até ${dataCurta(instante(p.teste_ate, "12:00"))}` : "Teste terminado"} · Plano {p.plano === "teste" ? "não escolhido" : p.plano}
-                {" "}· {p.servicos.length} serviço(s) · {p.disponibilidade.length ? "com horários" : "sem horários"}
-                {" "}· ★ {p.n_avaliacoes ? Number(p.nota_media).toFixed(1).replace(".", ",") : "–"} · {penal[p.id] ?? 0} penalização(ões)
-              </span>
-            </div>
-          </div>
-          <div className="acoes">
-            <Link href={`/p/${p.id}`} className="botao botao-secundario botao-pequeno">Ver perfil</Link>
-            <button className="botao botao-secundario botao-pequeno" onClick={() => atualizar(p.id, { teste_ate: somarDias(p.teste_ate >= hoje ? p.teste_ate : hoje, 30) }, "Teste estendido em 30 dias.")}>+30 dias de teste</button>
-            <button className={"botao botao-pequeno " + (p.oculto ? "botao-verde" : "botao-perigo")} onClick={() => atualizar(p.id, { oculto: !p.oculto }, p.oculto ? "Perfil visível de novo." : "Perfil ocultado.")}>
-              {p.oculto ? "Mostrar" : "Ocultar"}
-            </button>
-          </div>
+  return lista.map((p) => (
+    <section key={p.id} className={`${css.bloco} ${css.reserva}`}>
+      <div className={css.pedido}>
+        <Avatar nome={p.perfil.nome} foto={p.perfil.foto_url} tamanho={56} />
+        <div>
+          <h2>{p.perfil.nome}</h2>
+          <p>{p.categoria?.nome}</p>
+          {p.oculto && <Estado cor="vermelha">Oculto</Estado>}
         </div>
-      ))}
-    </div>
-  );
+      </div>
+      <dl className={css.ficha}>
+        <dt>Cadastro</dt><dd>{dataCurta(p.created_at)}</dd>
+        <dt>CPF ou MEI</dt><dd>{p.privado?.cpf_mei ?? "–"}</dd>
+        <dt>Telefone</dt><dd>{p.privado?.telefone || "–"}</dd>
+        <dt>Teste</dt><dd>{p.teste_ate >= hoje ? `até ${dataCurta(instante(p.teste_ate, "12:00"))}` : "terminado"}</dd>
+        <dt>Plano</dt><dd>{p.plano === "teste" ? "não escolhido" : p.plano === "pro" ? "Pro" : "Flex"}</dd>
+        <dt>Agenda</dt><dd>{plural(p.servicos.length, "serviço", "serviços")}, {p.disponibilidade.length ? "com horários" : "sem horários"}</dd>
+        <dt>Nota</dt><dd>{p.n_avaliacoes ? `${Number(p.nota_media).toFixed(1).replace(".", ",")} (${plural(p.n_avaliacoes, "avaliação", "avaliações")})` : "–"}</dd>
+        <dt>Penalizações</dt><dd>{penal[p.id] ?? 0}</dd>
+      </dl>
+      <div className={css.acoes}>
+        <Link href={`/p/${p.id}`} className={css.botaoContorno}>Ver perfil</Link>
+        <button className={css.botaoContorno} onClick={() => atualizar(p.id, { teste_ate: somarDias(p.teste_ate >= hoje ? p.teste_ate : hoje, 30) }, "Teste estendido em 30 dias.")}>Mais 30 dias</button>
+        <button className={`${css.botaoContorno} ${p.oculto ? "" : css.perigo}`} onClick={() => atualizar(p.id, { oculto: !p.oculto }, p.oculto ? "Perfil visível de novo." : "Perfil ocultado.")}>
+          {p.oculto ? "Mostrar" : "Ocultar"}
+        </button>
+      </div>
+    </section>
+  ));
 }
 
 function Moradores() {
@@ -213,14 +238,17 @@ function Moradores() {
   if (!lista) return <Carregando />;
   if (!lista.length) return <Vazio titulo="Nenhum morador cadastrado" />;
   return (
-    <div className="cartao" style={{ overflowX: "auto", padding: 8 }}>
-      <table className="tabela">
-        <thead><tr><th>Nome</th><th>Torre</th><th>Apto</th><th>Cadastro</th></tr></thead>
-        <tbody>{lista.map((m) => (
-          <tr key={m.id}><td>{m.nome} {m.is_admin && <span className="etiqueta terracota">admin</span>}</td><td>{m.torre}</td><td>{m.apto}</td><td>{dataCurta(m.created_at)}</td></tr>
-        ))}</tbody>
-      </table>
-    </div>
+    <section className={css.bloco}>
+      <div className={css.titulo}><h2>{plural(lista.length, "morador", "moradores")}</h2></div>
+      <ul className={css.linhas}>
+        {lista.map((m) => (
+          <li key={m.id}>
+            <div><h3>{m.nome}</h3><p>Torre {m.torre ?? "–"}, apto {m.apto ?? "–"}</p>{m.is_admin && <Estado cor="verde">Admin</Estado>}</div>
+            <p>{dataCurta(m.created_at)}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -243,35 +271,41 @@ function ReservasAdmin() {
   if (!res) return <Carregando />;
   return (
     <>
-      <span className="secao-titulo">Reservas ({res.length})</span>
       {res.length === 0 ? <Vazio titulo="Nenhuma reserva ainda" /> : (
-        <div className="cartao" style={{ overflowX: "auto", padding: 8 }}>
-          <table className="tabela">
-            <thead><tr><th>Quando</th><th>Serviço</th><th>Profissional</th><th>Morador</th><th>Valor</th><th>Status</th></tr></thead>
-            <tbody>{res.map((r) => (
-              <tr key={r.id}>
-                <td>{dataCurta(r.inicio)} {hora(r.inicio)}</td><td>{r.servico?.nome}</td><td>{r.prof?.perfil.nome}</td>
-                <td>{r.vizinho?.nome} <span className="suave">T{r.torre} {r.apto}</span></td><td>{dinheiro(r.preco)}</td>
-                <td><Etiqueta mapa={STATUS_RESERVA} status={r.status} cancelTarde={r.cancelada_tarde} /></td>
-              </tr>
-            ))}</tbody>
-          </table>
-        </div>
+        <section className={css.bloco}>
+          <div className={css.titulo}><h2>Reservas</h2><span className={css.data}>{res.length}</span></div>
+          <ul className={css.linhas}>
+            {res.map((r) => (
+              <li key={r.id}>
+                <div>
+                  <h3>{r.servico?.nome}</h3>
+                  <p>{dataCurta(r.inicio)} às {hora(r.inicio)}</p>
+                  <p>{r.prof?.perfil.nome} para {r.vizinho?.nome}, torre {r.torre}, apto {r.apto}</p>
+                  <Estado cor={STATUS_RESERVA[r.status]?.cor}>{r.cancelada_tarde ? "Cancelada em cima da hora" : STATUS_RESERVA[r.status]?.rotulo ?? r.status}</Estado>
+                </div>
+                <strong className={css.valor}>{dinheiro(r.preco)}</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
-      <span className="secao-titulo">Encomendas ({enc.length})</span>
       {enc.length === 0 ? <Vazio titulo="Nenhuma encomenda ainda" /> : (
-        <div className="cartao" style={{ overflowX: "auto", padding: 8 }}>
-          <table className="tabela">
-            <thead><tr><th>Entrega</th><th>Produto</th><th>Profissional</th><th>Morador</th><th>Valor</th><th>Status</th></tr></thead>
-            <tbody>{enc.map((e) => (
-              <tr key={e.id}>
-                <td>{dataCurta(instante(e.data_entrega, "12:00"))}</td><td>{e.produto?.nome}</td><td>{e.prof?.perfil.nome}</td>
-                <td>{e.vizinho?.nome}</td><td>{e.preco != null ? dinheiro(e.preco) : "–"}</td>
-                <td><Etiqueta mapa={STATUS_ENCOMENDA} status={e.status} /></td>
-              </tr>
-            ))}</tbody>
-          </table>
-        </div>
+        <section className={css.bloco}>
+          <div className={css.titulo}><h2>Encomendas</h2><span className={css.data}>{enc.length}</span></div>
+          <ul className={css.linhas}>
+            {enc.map((e) => (
+              <li key={e.id}>
+                <div>
+                  <h3>{e.produto?.nome}</h3>
+                  <p>Entrega em {dataCurta(instante(e.data_entrega, "12:00"))}</p>
+                  <p>{e.prof?.perfil.nome} para {e.vizinho?.nome}</p>
+                  <Estado cor={STATUS_ENCOMENDA[e.status]?.cor}>{STATUS_ENCOMENDA[e.status]?.rotulo ?? e.status}</Estado>
+                </div>
+                <strong className={css.valor}>{e.preco != null ? dinheiro(e.preco) : "–"}</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </>
   );
@@ -287,24 +321,28 @@ function OrcamentosAdmin() {
       .order("created_at", { ascending: false }).limit(150).then(({ data }) => setLista((data as unknown as PedAdmin[]) ?? []));
   }, []);
   if (!lista) return <Carregando />;
-  if (!lista.length) return <Vazio titulo="Nenhum pedido de orçamento ainda" texto="Os moradores pedem orçamento em Reservas → Orçamentos ou quando não acham o que procuram na busca." />;
+  if (!lista.length) return <Vazio titulo="Nenhum pedido de orçamento ainda" texto="Os moradores pedem orçamento em Reservas, na aba Orçamentos, ou quando não acham o que procuram na busca." />;
   const agora = Date.now();
   return (
-    <div className="cartao" style={{ overflowX: "auto", padding: 8 }}>
-      <table className="tabela">
-        <thead><tr><th>Quando</th><th>Pedido</th><th>Categoria</th><th>Morador</th><th>Propostas</th><th>Status</th></tr></thead>
-        <tbody>{lista.map((p) => (
-          <tr key={p.id}>
-            <td>{dataCurta(p.created_at)}</td><td>{p.titulo}</td><td>{p.categoria?.nome}</td>
-            <td>{p.vizinho?.nome} <span className="suave">T{p.torre}</span></td><td>{p.propostas.length}</td>
-            <td>{p.status === "contratado" ? <span className="etiqueta verde">Contratado</span>
-              : p.status === "cancelado" ? <span className="etiqueta">Cancelado</span>
-              : new Date(p.expira_em).getTime() < agora ? <span className="etiqueta">Expirado</span>
-              : <span className="etiqueta amarela">Aberto</span>}</td>
-          </tr>
-        ))}</tbody>
-      </table>
-    </div>
+    <section className={css.bloco}>
+      <div className={css.titulo}><h2>Pedidos de orçamento</h2><span className={css.data}>{lista.length}</span></div>
+      <ul className={css.linhas}>
+        {lista.map((p) => (
+          <li key={p.id}>
+            <div>
+              <h3>{p.titulo}</h3>
+              <p>{p.categoria?.nome}, {dataCurta(p.created_at)}</p>
+              <p>{p.vizinho?.nome}, torre {p.torre ?? "–"}</p>
+              {p.status === "contratado" ? <Estado cor="verde">Contratado</Estado>
+                : p.status === "cancelado" ? <Estado>Cancelado</Estado>
+                : new Date(p.expira_em).getTime() < agora ? <Estado>Expirado</Estado>
+                : <Estado cor="amarela">Aberto</Estado>}
+            </div>
+            <p className={css.valor}>{plural(p.propostas.length, "proposta", "propostas")}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -325,20 +363,22 @@ function Cobrancas({ setMsg }: { setMsg: (m: Msg) => void }) {
   if (!lista) return <Carregando />;
   if (!lista.length) return <Vazio titulo="Nenhuma cobrança ainda" texto="Aparecem quando um profissional Flex atende um cliente novo ou quando vence a mensalidade Pro (sempre depois dos 2 meses grátis)." />;
   return (
-    <div className="cartao" style={{ overflowX: "auto", padding: 8 }}>
-      <table className="tabela">
-        <thead><tr><th>Profissional</th><th>Tipo</th><th>Valor</th><th>Gerada</th><th>Status</th><th></th></tr></thead>
-        <tbody>{lista.map((c) => (
-          <tr key={c.id}>
-            <td>{c.prof?.perfil.nome}</td>
-            <td>{c.tipo === "pro_mensal" ? `Mensalidade ${c.referencia ?? ""}` : "Cliente novo (Flex)"}</td>
-            <td>{dinheiro(c.valor)}</td><td>{dataCurta(c.created_at)}</td>
-            <td>{c.pago ? <span className="etiqueta verde">Pago {c.pago_em && dataCurta(c.pago_em)}</span> : <span className="etiqueta amarela">Pendente</span>}</td>
-            <td><button className={"botao botao-pequeno " + (c.pago ? "botao-secundario" : "botao-verde")} onClick={() => marcar(c)}>{c.pago ? "Desfazer" : "Marcar pago"}</button></td>
-          </tr>
-        ))}</tbody>
-      </table>
-    </div>
+    <section className={css.bloco}>
+      <div className={css.titulo}><h2>Cobranças</h2><span className={css.data}>{lista.length}</span></div>
+      <ul className={css.linhas}>
+        {lista.map((c) => (
+          <li key={c.id}>
+            <div>
+              <h3>{c.prof?.perfil.nome}</h3>
+              <p><strong>{dinheiro(c.valor)}</strong>, {c.tipo === "pro_mensal" ? `mensalidade ${c.referencia ?? ""}` : "cliente novo (Flex)"}</p>
+              <p>Gerada em {dataCurta(c.created_at)}</p>
+              {c.pago ? <Estado cor="verde">Pago {c.pago_em && `em ${dataCurta(c.pago_em)}`}</Estado> : <Estado cor="amarela">Pendente</Estado>}
+            </div>
+            <button className={c.pago ? css.linkVerde : css.reservar} onClick={() => marcar(c)}>{c.pago ? "Desfazer" : "Marcar pago"}</button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -353,24 +393,23 @@ function Denuncias({ setMsg }: { setMsg: (m: Msg) => void }) {
   useEffect(() => { carregar(); }, [carregar]);
   if (!lista) return <Carregando />;
   if (!lista.length) return <Vazio titulo="Nenhuma denúncia" />;
-  return (
-    <div className="lista">
-      {lista.map((d) => (
-        <div key={d.id} className="cartao pilha" style={{ padding: 14, gap: 6, opacity: d.resolvida ? 0.6 : 1 }}>
-          <span><strong>{d.autor?.nome}</strong> denunciou <strong>{d.alvo?.nome}</strong> · {dataCurta(d.created_at)}</span>
-          <p style={{ whiteSpace: "pre-wrap" }}>{d.motivo}</p>
-          <div className="acoes">
-            {d.alvo?.tipo === "profissional" && <Link href={`/p/${d.alvo_id}`} className="botao botao-secundario botao-pequeno">Ver perfil</Link>}
-            <button className="botao botao-pequeno" onClick={async () => {
-              const { error } = await supabase().from("denuncias").update({ resolvida: !d.resolvida }).eq("id", d.id);
-              setMsg(error ? { tipo: "erro", texto: mensagemErro(error) } : { tipo: "ok", texto: d.resolvida ? "Reaberta." : "Marcada como resolvida." });
-              carregar();
-            }}>{d.resolvida ? "Reabrir" : "Marcar resolvida"}</button>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+  return lista.map((d) => (
+    <section key={d.id} className={`${css.bloco} ${css.reserva} ${d.resolvida ? css.apagada : ""}`}>
+      <div>
+        <p><strong>{d.autor?.nome}</strong> denunciou <strong>{d.alvo?.nome}</strong></p>
+        <p className={css.data}>{dataCurta(d.created_at)}{d.resolvida && ", resolvida"}</p>
+      </div>
+      <p className={css.bio}>{d.motivo}</p>
+      <div className={css.acoes}>
+        {d.alvo?.tipo === "profissional" && <Link href={`/p/${d.alvo_id}`} className={css.botaoContorno}>Ver perfil</Link>}
+        <button className={d.resolvida ? css.botaoContorno : css.botao} onClick={async () => {
+          const { error } = await supabase().from("denuncias").update({ resolvida: !d.resolvida }).eq("id", d.id);
+          setMsg(error ? { tipo: "erro", texto: mensagemErro(error) } : { tipo: "ok", texto: d.resolvida ? "Reaberta." : "Marcada como resolvida." });
+          carregar();
+        }}>{d.resolvida ? "Reabrir" : "Marcar resolvida"}</button>
+      </div>
+    </section>
+  ));
 }
 
 function Condominio({ setMsg }: { setMsg: (m: Msg) => void }) {
@@ -408,25 +447,24 @@ function Condominio({ setMsg }: { setMsg: (m: Msg) => void }) {
   return (
     <>
       {recintos.map((r) => (
-        <div key={r.id} className="cartao pilha">
-          <div className="campo"><label>Nome do condomínio</label>
-            <input defaultValue={r.nome} onBlur={(e) => e.target.value.trim() && e.target.value !== r.nome && renomear(r.id, e.target.value.trim())} />
+        <section key={r.id} className={`${css.bloco} ${css.formulario}`}>
+          <div>
+            <label htmlFor={`nome-${r.id}`}>Nome do condomínio</label>
+            <input id={`nome-${r.id}`} defaultValue={r.nome} onBlur={(e) => e.target.value.trim() && e.target.value !== r.nome && renomear(r.id, e.target.value.trim())} />
           </div>
-          <div className="linha">
-            <div className="campo"><label>Código para os moradores</label>
-              <div style={{ fontSize: 28, fontWeight: 800, letterSpacing: "0.2em", color: "var(--terracota-escuro)" }}>{r.codigo}</div>
-            </div>
-            <button className="botao botao-secundario" style={{ flex: "none", width: "auto" }} onClick={() => novoCodigo(r.id)}>Gerar novo código</button>
+          <div>
+            <div className={css.codigo}><span>Código dos moradores</span><strong>{r.codigo}</strong></div>
+            <p className={css.ajuda}>Troque o código se ele vazar para fora do condomínio. Quem já se cadastrou não é afetado.</p>
           </div>
-          <span className="suave">Troque o código se ele vazar para fora do condomínio. Quem já se cadastrou não é afetado.</span>
-        </div>
+          <button className={css.botaoContorno} onClick={() => novoCodigo(r.id)}>Gerar novo código</button>
+        </section>
       ))}
-      <div className="cartao pilha">
+      <section className={`${css.bloco} ${css.formulario}`}>
         <h2>Pix para receber dos profissionais</h2>
-        <div className="campo"><label>Chave Pix</label><input value={pix.chave} onChange={(e) => setPix({ ...pix, chave: e.target.value })} placeholder="E-mail, celular ou chave aleatória" /></div>
-        <div className="campo"><label>Nome do titular</label><input value={pix.nome} onChange={(e) => setPix({ ...pix, nome: e.target.value })} /></div>
-        <button className="botao" onClick={salvarPix}>Salvar Pix</button>
-      </div>
+        <div><label htmlFor="pix-chave">Chave Pix</label><input id="pix-chave" value={pix.chave} onChange={(e) => setPix({ ...pix, chave: e.target.value })} placeholder="E-mail, celular ou chave aleatória" /></div>
+        <div><label htmlFor="pix-nome">Nome do titular</label><input id="pix-nome" value={pix.nome} onChange={(e) => setPix({ ...pix, nome: e.target.value })} /></div>
+        <button className={css.botao} onClick={salvarPix}>Salvar Pix</button>
+      </section>
     </>
   );
 }

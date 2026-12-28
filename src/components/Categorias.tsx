@@ -20,10 +20,3 @@ export const ESTILO_CATEGORIA: Record<string, Estilo> = {
 
 const PADRAO = ESTILO_CATEGORIA.outros;
 export const estilo = (slug?: string | null) => ESTILO_CATEGORIA[slug ?? ""] ?? PADRAO;
-
-/** Etiqueta colorida com o nome da categoria */
-export function EtiquetaCategoria({ slug, nome }: { slug?: string | null; nome?: string | null }) {
-  if (!nome) return null;
-  const e = estilo(slug);
-  return <span className="etiqueta" style={{ background: e.fundo, color: e.cor }}>{nome}</span>;
-}
