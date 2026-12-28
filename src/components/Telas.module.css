@@ -1,4 +1,4 @@
-/* Visual novo: busca, perfil do profissional, reservar e encomendar.
+/* Visual novo: busca, perfil do profissional, reservar, encomendar e reservas.
    Vale só para o que está dentro de .tela; as outras telas seguem com o globals.css. */
 
 /* Fundo e fonte da página inteira (inclui o menu inferior) quando uma dessas telas está aberta */
@@ -172,3 +172,41 @@ body:has(.tela) {
 .opcoes button { min-height: 44px; padding: 0 16px; border: 1px solid #c3cecb; border-radius: 6px; font-size: 15px; }
 .informe { padding: 14px 16px; font-size: 14px; color: var(--cinza); }
 .informe strong { font-weight: 600; color: var(--tinta); }
+
+/* ===================== MINHAS RESERVAS ===================== */
+.barraTitulo { padding: 0 16px; }
+.quatro { gap: 8px; justify-content: space-between; overflow-x: auto; scrollbar-width: none; }
+.quatro button { flex: none; margin-bottom: 0; font-size: 14px; }
+@media (max-width: 350px) {
+  .quatro { padding-inline: 12px; }
+  .quatro button { font-size: 13px; }
+}
+.reserva { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 16px; }
+.reserva .pedido { align-items: start; }
+.situacao { display: flex; flex-wrap: wrap; column-gap: 12px; font-size: 14px; color: var(--cinza); }
+.situacao strong, .estado { font-size: 14px; font-weight: 600; color: var(--cinza); }
+.situacao .verde, .estado.verde { color: var(--petroleo); }
+.situacao .amarela, .estado.amarela { color: #8a5a00; }
+.situacao .vermelha, .estado.vermelha { color: #b3261e; }
+.nomeProf { display: inline-block; padding: 2px 0 6px; font-size: 14px; font-weight: 500; color: var(--petroleo); }
+.quando { font-size: 15px; }
+.quando strong { font-weight: 600; }
+.detalhes { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; color: var(--cinza); }
+.pergunta { padding: 12px; border-radius: 6px; background: var(--fundo-verde); display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+.pergunta .botao, .folhaBotoes > * { justify-content: center; }
+.reserva .acoes:empty { display: none; }
+.reserva .acoes > * { padding: 0 10px; white-space: nowrap; }
+.reserva .botaoContorno { border-width: 1px; border-color: #c3cecb; }
+.tela .perigo { color: #b3261e; }
+.tela .perigoCheio { background: #b3261e; }
+.linkIcone { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: -6px 0; font-size: 14px; font-weight: 600; color: var(--petroleo); }
+.linkIcone svg { width: 18px; height: 18px; }
+.linhas .orcamento { display: block; padding: 0; }
+.orcamento a { display: block; padding: 12px 16px 13px 0; color: inherit; font-weight: 400; }
+/* Folhas que abrem por cima da tela */
+.tela :global(.folha) { background: #fff; border-radius: 12px 12px 0 0; }
+.tela :global(.folha) h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.tela :global(.folha) textarea { border: 1px solid #c3cecb; border-radius: 6px; color: var(--tinta); }
+.folhaBotoes { display: flex; flex-direction: column; gap: 10px; }
+.folhaBotoes > * { height: 50px; }
+.recado { margin: 0 16px; }
