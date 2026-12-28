@@ -261,17 +261,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--terracota); }
 .aba.ativa { color: var(--petroleo); }
 .secao-titulo { color: var(--petroleo); }
 
-/* Cabeçalho da busca */
-.hero {
-  margin: -24px -20px 0;
-  padding: 24px 20px 22px;
-  background: linear-gradient(150deg, #c65d3b 0%, #d9784b 60%, #e39a62 100%);
-  color: #fff;
-  border-radius: 0 0 28px 28px;
-  display: flex; flex-direction: column; gap: 14px;
-}
-.hero p { opacity: 0.92; }
-.hero input { border-color: transparent; box-shadow: 0 6px 18px rgba(80, 30, 10, 0.18); }
 .marca-clara .marca-icone { background: rgba(255, 255, 255, 0.22); }
 .marca-clara .marca-nome { color: #fff; }
 

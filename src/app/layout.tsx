@@ -1,6 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/Auth";
+
+// Por enquanto só a tela inicial do vizinho usa esta fonte (ver Busca.module.css)
+const fonteInicio = Schibsted_Grotesk({ subsets: ["latin"], variable: "--fonte-inicio", preload: false });
 
 export const metadata: Metadata = {
   title: "Cerquita",
@@ -18,7 +22,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" className={fonteInicio.variable}>
       <body>
         <AuthProvider>{children}</AuthProvider>
       </body>
