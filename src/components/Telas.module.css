@@ -1,4 +1,4 @@
-/* Visual novo: busca, perfil do profissional, reservar, encomendar, reservas, mensagens, conta do morador, orçamentos, avisos e entrada (entrar, criar conta, completar o perfil).
+/* Visual novo: busca, perfil do profissional, reservar, encomendar, reservas, mensagens, conta, orçamentos, avisos, entrada e as telas do profissional (agenda, serviços, horários).
    Vale só para o que está dentro de .tela; as outras telas seguem com o globals.css. */
 
 /* Fundo e fonte da página inteira (inclui o menu inferior) quando uma dessas telas está aberta */
@@ -253,12 +253,10 @@ body:has(.tela) {
 .chatEnvio .botao { width: 46px; height: 46px; padding: 0; justify-content: center; }
 .chatEnvio svg { width: 22px; height: 22px; }
 
-/* ===================== CONTA DO MORADOR ===================== */
+/* ===================== CONTA ===================== */
 .barraLink { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: #fff; font-size: 15px; font-weight: 600; }
 .barraLink svg { width: 20px; height: 20px; }
 .barraLink:focus-visible { outline-color: #fff; }
-/* Fica visível mesmo quando a ação foi lá embaixo na página */
-.recadoFixo { position: sticky; top: 64px; z-index: 9; margin: 12px 16px 0; box-shadow: 0 2px 8px rgba(24, 33, 31, 0.14); }
 .conta { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 14px; align-items: center; padding: 16px; }
 .conta :global(.avatar) { border-radius: 6px; background-color: var(--fundo-verde); color: var(--petroleo); font-weight: 600; }
 .conta h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; overflow-wrap: anywhere; }
@@ -317,3 +315,84 @@ a.aviso:active { background: var(--fundo-verde); }
 .suaFoto .foto { width: 88px; height: 88px; margin: 0; }
 .suaFoto .rotulo { margin: 0; }
 .suaFoto .linkVerde { margin-bottom: -10px; }
+
+/* Mensagem curta acima do menu inferior */
+.recadoBaixo { position: fixed; z-index: 50; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: calc(100% - 32px); max-width: 448px; padding: 14px 16px; border-radius: 6px; background: #18211f; color: #fff; font-size: 15px; box-shadow: 0 4px 14px rgba(24, 33, 31, 0.25); cursor: pointer; }
+.recadoErro { background: #b3261e; }
+/* Com uma folha aberta: o "ok" some e o erro sobe, para não tapar os botões da folha */
+.tela:has(:global(.fundo-folha)) > .recadoBaixo { display: none; }
+.tela:has(:global(.fundo-folha)) > .recadoErro { display: block; top: 12px; bottom: auto; }
+
+/* ===================== TELAS DO PROFISSIONAL ===================== */
+.tela > * { scroll-margin-top: 64px; }
+.informe.alerta { padding-bottom: 14px; }
+.informe + .informe { padding-top: 0; }
+.linkTexto { color: var(--petroleo); text-decoration: underline; text-underline-offset: 2px; }
+.largo { justify-content: center; margin-top: 6px; }
+.chamadas { padding-left: 16px; }
+.chamadas a { display: grid; grid-template-columns: 24px minmax(0, 1fr) 20px; gap: 14px; align-items: center; padding: 13px 16px 14px 0; color: var(--cinza); font-size: 14px; font-weight: 400; }
+.chamadas a + a { border-top: 1px solid var(--linha); }
+.chamadas strong { display: block; font-size: 15px; font-weight: 600; color: var(--tinta); }
+.chamadas svg:first-child { color: var(--petroleo); }
+.chamadas svg:last-child, .passos svg { width: 20px; height: 20px; transform: scaleX(-1); color: var(--cinza); }
+.servicoPreco { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.servicoPreco h3 { font-size: 17px; font-weight: 600; }
+.servicoPreco h4 { margin: 0; font-size: 16px; font-weight: 600; }
+.servicoPreco strong { font-weight: 600; white-space: nowrap; }
+.cliente { display: block; min-height: 32px; text-align: left; font-weight: 500; }
+.cliente span { margin-left: 6px; font-size: 14px; font-weight: 600; color: var(--petroleo); white-space: nowrap; }
+.diaAgenda { padding: 14px 16px 10px; font-size: 16px; font-weight: 700; }
+.atendimento { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 12px; margin-left: 16px; padding: 14px 16px 14px 0; border-top: 1px solid var(--linha); }
+.horaAgenda { font-size: 13px; color: var(--cinza); white-space: nowrap; }
+.horaAgenda strong { display: block; font-size: 18px; font-weight: 700; line-height: 1.3; color: var(--tinta); }
+.atendimento .acoes, .atendimento .linkIcone { grid-column: 1 / -1; }
+.atendimento .acoes > * { padding: 0 10px; white-space: nowrap; }
+.atendimento .botaoContorno { border-width: 1px; border-color: #c3cecb; }
+.falta { padding: 4px 16px 0; font-size: 14px; color: var(--cinza); }
+.passos > li, .linhas > .linhaBotao { display: block; padding: 0; }
+.passos a { display: flex; justify-content: space-between; align-items: center; min-height: 48px; padding-right: 16px; color: var(--tinta); font-size: 15px; font-weight: 500; }
+.linhaBotao button { display: flex; justify-content: space-between; align-items: center; gap: 14px; width: 100%; padding: 12px 16px 13px 0; text-align: left; }
+.linhaBotao strong { font-weight: 600; white-space: nowrap; }
+.pausado { opacity: 0.6; }
+.anuncio h3 { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+.numeros { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; font-size: 14px; color: var(--cinza); }
+.numeros strong { display: block; font-size: 20px; font-weight: 700; line-height: 1.3; color: var(--tinta); }
+
+/* Formulário dentro de uma folha */
+.formulario.naFolha { padding: 0; }
+.tela .naFolha > .botao, .tela .naFolha > .botaoContorno { height: 50px; }
+
+/* Liga e desliga */
+.formulario .chave, .chave { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; margin: 0; font-size: 15px; font-weight: 600; cursor: pointer; }
+.chave span span { display: block; font-size: 14px; font-weight: 400; color: var(--cinza); }
+.chave input[type="checkbox"] { appearance: none; position: relative; flex: none; width: 46px; height: 28px; padding: 0; border: 0; border-radius: 14px; background: #aab6b3; cursor: pointer; transition: background 0.15s; }
+.chave input[type="checkbox"]::before { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.chave input[type="checkbox"]:checked { background: var(--petroleo); }
+.chave input[type="checkbox"]:checked::before { transform: translateX(18px); }
+.chave input[type="checkbox"]:focus-visible { outline: 2px solid var(--petroleo); outline-offset: 2px; }
+
+/* Horários da semana */
+.semana { padding-left: 16px; }
+.semana > div { padding: 6px 16px 6px 0; }
+.semana > div + div { border-top: 1px solid var(--linha); }
+.faixa { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 14px; }
+.faixa input { flex: 1; min-width: 0; height: 46px; padding: 0 10px; border: 1px solid #c3cecb; border-radius: 6px; color: var(--tinta); }
+.faixa input:focus { border-color: var(--petroleo); outline: 1px solid var(--petroleo); }
+.faixa button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: -12px; color: var(--cinza); }
+.faixa button svg { width: 20px; height: 20px; }
+
+/* Fotos dos trabalhos e plano */
+.trabalhos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.trabalhos > * { position: relative; aspect-ratio: 1; border-radius: 6px; background: var(--fundo-verde) center / cover no-repeat; }
+.trabalhos > button { display: grid; place-items: center; align-content: center; gap: 4px; border: 1px dashed #8fa39f; font-size: 13px; font-weight: 600; color: var(--petroleo); }
+.trabalhos div button { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 44px; }
+.trabalhos div svg { width: 26px; height: 26px; padding: 5px; border-radius: 4px; background: rgba(24, 33, 31, 0.72); color: #fff; }
+.planos { display: flex; flex-direction: column; gap: 8px; }
+.planos button { padding: 12px 14px 13px; border: 1px solid #c3cecb; border-radius: 6px; text-align: left; font-size: 14px; color: var(--cinza); }
+.planos button[aria-pressed="true"] { border-color: var(--petroleo); box-shadow: inset 0 0 0 1px var(--petroleo); background: var(--fundo-verde); }
+.planos button > span { display: flex; justify-content: space-between; gap: 12px; font-size: 16px; font-weight: 600; color: var(--tinta); }
+.planos em { display: block; margin-top: 4px; font-style: normal; font-weight: 600; color: var(--petroleo); }
+.planos button > span > span { font-size: 14px; }
+.verCartao { align-self: center; display: inline-flex; align-items: center; min-height: 44px; margin: -8px 0; font-size: 14px; font-weight: 600; color: var(--petroleo); }
+.formulario > p strong { font-weight: 600; color: var(--tinta); }
+.conta > .botaoContorno { grid-column: 1 / -1; }

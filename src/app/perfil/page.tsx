@@ -6,7 +6,8 @@ import { supabase, mensagemErro } from "@/lib/supabase";
 import { enviarFoto } from "@/lib/imagem";
 import { useAuth } from "@/components/Auth";
 import { Guarda } from "@/components/Guarda";
-import { Avatar, Casca, I, Topo } from "@/components/UI";
+import { Avatar, Casca, I } from "@/components/UI";
+import { Recado, type Msg } from "@/components/Recado";
 import { AtivarAvisos } from "@/components/Avisos";
 import css from "@/components/Telas.module.css";
 import { compartilhar, linkWhatsApp, urlAbsoluta } from "@/lib/compartilhar";
@@ -17,8 +18,6 @@ import { FORMAS_PAGAMENTO, type Categoria } from "@/lib/tipos";
 export default function Perfil() {
   return <Guarda exige="com-perfil"><Conteudo /></Guarda>;
 }
-
-type Msg = { tipo: "ok" | "erro"; texto: string } | null;
 
 function Conteudo() {
   const { perfil, recarregarPerfil, sair } = useAuth();
@@ -60,39 +59,40 @@ function Conteudo() {
 
   if (!perfil) return null;
 
-  const recado = msg && <div className={`aviso ${msg.tipo === "ok" ? "aviso-ok" : "aviso-erro"}${souProf ? "" : ` ${css.recadoFixo}`}`} role="status">{msg.texto}</div>;
-
-  if (!souProf) return (
+  return (
     <Casca>
       <div className={css.tela}>
         <div className={`${css.barraPerfil} ${css.barraTitulo}`}>
-          <h1>Meu perfil</h1>
+          <h1>{souProf ? "Minha conta" : "Meu perfil"}</h1>
           {perfil.is_admin && <Link href="/admin" className={css.barraLink}>{I.escudo} Admin</Link>}
         </div>
-        {recado}
+        <Recado msg={msg} setMsg={setMsg} />
 
         <section className={`${css.bloco} ${css.conta}`}>
           <Avatar nome={perfil.nome} foto={perfil.foto_url} tamanho={72} />
           <div>
             <h2>{perfil.nome}</h2>
-            {perfil.torre && <p>Torre {perfil.torre}, apto {perfil.apto}</p>}
+            {!souProf && perfil.torre && <p>Torre {perfil.torre}, apto {perfil.apto}</p>}
             <button className={css.linkVerde} onClick={() => entrada.current?.click()}>{perfil.foto_url ? "Trocar foto" : "Adicionar foto"}</button>
           </div>
           <input ref={entrada} type="file" accept="image/*" hidden onChange={(e) => trocarFoto(e.target.files?.[0])} />
+          {souProf && <Link href={`/p/${perfil.id}`} className={css.botaoContorno}>Ver como os clientes veem</Link>}
         </section>
 
         <section className={`${css.bloco} ${css.formulario}`}>
           <h2>Seus dados</h2>
           <div><label htmlFor="nome">Nome</label><input id="nome" autoComplete="name" value={nome} onChange={(e) => setNome(e.target.value)} /></div>
-          <div className={css.duplo}>
-            <div><label htmlFor="torre">Torre</label><input id="torre" value={torre} onChange={(e) => setTorre(e.target.value)} /></div>
-            <div><label htmlFor="apto">Apartamento</label><input id="apto" value={apto} onChange={(e) => setApto(e.target.value)} /></div>
-          </div>
+          {!souProf && (
+            <div className={css.duplo}>
+              <div><label htmlFor="torre">Torre</label><input id="torre" value={torre} onChange={(e) => setTorre(e.target.value)} /></div>
+              <div><label htmlFor="apto">Apartamento</label><input id="apto" value={apto} onChange={(e) => setApto(e.target.value)} /></div>
+            </div>
+          )}
           <button className={css.botao} onClick={salvar}>Salvar</button>
         </section>
 
         <AtivarAvisos />
-        <ConvidarVizinhos setMsg={setMsg} />
+        {souProf ? <PerfilProfissional setMsg={setMsg} /> : <ConvidarVizinhos setMsg={setMsg} />}
 
         <section className={`${css.bloco} ${css.pedir}`}>
           <div><strong>Conhece um bom profissional?</strong>Manicure, diarista, confeiteira, eletricista… Mande o convite.</div>
@@ -111,43 +111,6 @@ function Conteudo() {
 
         <section className={css.bloco}><button className={css.sair} onClick={sair}>Sair da conta</button></section>
       </div>
-    </Casca>
-  );
-
-  // Conta do profissional: ainda com o visual anterior
-  return (
-    <Casca>
-      <Topo titulo="Minha conta" direita={perfil.is_admin && <Link href="/admin" className="botao botao-secundario botao-pequeno" style={{ flex: "none" }}>{I.escudo} Admin</Link>} />
-
-      <div className="pilha" style={{ alignItems: "center" }}>
-        <button onClick={() => entrada.current?.click()} style={{ border: "none", background: "none", cursor: "pointer", padding: 0 }} aria-label="Trocar foto">
-          <Avatar nome={perfil.nome} foto={perfil.foto_url} tamanho={96} />
-        </button>
-        <span className="suave">Toque na foto para trocar</span>
-        <input ref={entrada} type="file" accept="image/*" hidden onChange={(e) => trocarFoto(e.target.files?.[0])} />
-        <Link href={`/p/${perfil.id}`}>Ver meu perfil como os clientes veem</Link>
-      </div>
-
-      {recado}
-
-      <div className="cartao pilha">
-        <div className="campo"><label>Nome</label><input value={nome} onChange={(e) => setNome(e.target.value)} /></div>
-        <button className="botao" onClick={salvar}>Salvar</button>
-      </div>
-
-      <AtivarAvisos />
-      <PerfilProfissional setMsg={setMsg} />
-      <IndicarProfissional />
-
-      {penalizacoes.length > 0 && (
-        <div className="secao">
-          <span className="secao-titulo">Penalizações</span>
-          <div className="aviso aviso-erro">Você tem {penalizacoes.length} penalização(ões). Muitas penalizações podem ocultar seu perfil.</div>
-          {penalizacoes.map((p, i) => <span key={i} className="suave">{dataCurta(p.created_at)} · {p.motivo}</span>)}
-        </div>
-      )}
-
-      <button className="botao botao-secundario" onClick={sair}>Sair da conta</button>
     </Casca>
   );
 }
@@ -210,18 +173,28 @@ function PerfilProfissional({ setMsg }: { setMsg: (m: Msg) => void }) {
     });
   }, [perfil]);
   useEffect(() => { carregar(); }, [carregar]);
+  // O link "Escolher plano" chega antes de esta parte carregar
+  const pronto = !!dados;
+  useEffect(() => { if (pronto && location.hash === "#plano") document.getElementById("plano")?.scrollIntoView(); }, [pronto]);
+
+  async function carregarFotos() {
+    if (!perfil) return;
+    const { data } = await supabase().from("fotos_profissional").select("id, url").eq("profissional_id", perfil.id).order("ordem");
+    setFotos(data ?? []);
+  }
 
   async function salvar(campos: Partial<DadosProf>) {
     if (!perfil) return;
     const { error } = await supabase().from("profissionais").update(campos).eq("id", perfil.id);
     setMsg(error ? { tipo: "erro", texto: mensagemErro(error) } : { tipo: "ok", texto: "Perfil atualizado." });
-    if (!error) carregar();
+    // Só troca o que foi salvo: recarregar tudo apagaria o texto que a pessoa ainda está escrevendo
+    if (!error) setDados((d) => d && { ...d, ...campos });
   }
 
   async function escolherPlano(plano: "flex" | "pro") {
     const { error } = await supabase().rpc("escolher_plano", { p_plano: plano });
     setMsg(error ? { tipo: "erro", texto: mensagemErro(error) } : { tipo: "ok", texto: `Plano ${plano === "pro" ? "Pro" : "Flex"} escolhido.` });
-    if (!error) carregar();
+    if (!error) setDados((d) => d && { ...d, plano });
   }
 
   async function adicionarFotos(lista: FileList | null) {
@@ -231,7 +204,7 @@ function PerfilProfissional({ setMsg }: { setMsg: (m: Msg) => void }) {
         const url = await enviarFoto(f, "trabalho");
         await supabase().from("fotos_profissional").insert({ profissional_id: perfil.id, url, ordem: fotos.length });
       }
-      carregar();
+      carregarFotos();
     } catch (e) { setMsg({ tipo: "erro", texto: mensagemErro(e) }); }
   }
 
@@ -243,125 +216,126 @@ function PerfilProfissional({ setMsg }: { setMsg: (m: Msg) => void }) {
   return (
     <>
       {numeros && (
-        <div className="secao">
-          <span className="secao-titulo">Seus números</span>
-          <div className="numeros">
-            <div className="numero"><strong>{numeros.atendimentos}</strong><span>atendimentos</span></div>
-            <div className="numero"><strong>{dinheiro(numeros.receitaMes)}</strong><span>faturado este mês</span></div>
-            <div className="numero"><strong>{numeros.novosMes}</strong><span>clientes novos este mês</span></div>
-            <div className="numero"><strong>{numeros.repetem}</strong><span>clientes que voltaram</span></div>
-            <div className="numero"><strong>{numeros.clientes}</strong><span>clientes no total</span></div>
-            <div className="numero"><strong>{numeros.avaliacoes ? numeros.nota.toFixed(1).replace(".", ",") : "–"}</strong><span>nota ({numeros.avaliacoes} avaliações)</span></div>
+        <section className={`${css.bloco} ${css.formulario}`}>
+          <h2>Seus números</h2>
+          <div className={css.numeros}>
+            <div><strong>{dinheiro(numeros.receitaMes)}</strong>faturado este mês</div>
+            <div><strong>{numeros.atendimentos}</strong>{numeros.atendimentos === 1 ? "atendimento" : "atendimentos"}</div>
+            <div><strong>{numeros.clientes}</strong>{numeros.clientes === 1 ? "cliente" : "clientes"} no total</div>
+            <div><strong>{numeros.novosMes}</strong>{numeros.novosMes === 1 ? "cliente novo" : "clientes novos"} este mês</div>
+            <div><strong>{numeros.repetem}</strong>{numeros.repetem === 1 ? "cliente que voltou" : "clientes que voltaram"}</div>
+            <div><strong>{numeros.avaliacoes ? numeros.nota.toFixed(1).replace(".", ",") : "–"}</strong>nota, {plural(numeros.avaliacoes, "avaliação", "avaliações")}</div>
           </div>
-        </div>
+        </section>
       )}
 
-      <div className="cartao pilha">
+      <section className={`${css.bloco} ${css.formulario}`}>
         <h2>Perfil profissional</h2>
-        <div className="campo">
-          <label>O que você faz</label>
-          <select value={dados.categoria_id ?? ""} onChange={(e) => salvar({ categoria_id: Number(e.target.value) })}>
+        <div>
+          <label htmlFor="categoria">O que você faz</label>
+          <select id="categoria" value={dados.categoria_id ?? ""} onChange={(e) => salvar({ categoria_id: Number(e.target.value) })}>
             {categorias.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
           </select>
         </div>
-        <div className="campo">
-          <label>Sobre você</label>
-          <textarea rows={4} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Sua experiência, o que você leva, como trabalha…" />
+        <div>
+          <label htmlFor="bio">Sobre você</label>
+          <textarea id="bio" rows={4} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Sua experiência, o que você leva, como trabalha…" />
         </div>
-        <button className="botao botao-secundario" onClick={() => salvar({ bio: bio.trim() || null })}>Salvar descrição</button>
-        <div className="linha" style={{ alignItems: "flex-end" }}>
-          <div className="campo">
-            <label htmlFor="experiencia">Anos de experiência</label>
-            <input id="experiencia" inputMode="numeric" maxLength={2} value={experiencia} onChange={(e) => setExperiencia(e.target.value.replace(/\D/g, ""))} placeholder="Ex.: 5" />
-          </div>
-          <button className="botao botao-secundario" style={{ flex: "none", width: "auto" }}
-            onClick={() => salvar({ experiencia_anos: experiencia ? Math.min(60, Number(experiencia)) : null })}>Salvar</button>
+        <div>
+          <label htmlFor="experiencia">Anos de experiência</label>
+          <input id="experiencia" inputMode="numeric" maxLength={2} value={experiencia} onChange={(e) => setExperiencia(e.target.value.replace(/\D/g, ""))} placeholder="Ex.: 5" />
         </div>
-        <div className="campo">
-          <label>Formas de pagamento que você aceita</label>
-          <div className="chips">
+        <button className={css.botao} onClick={() => salvar({ bio: bio.trim() || null, experiencia_anos: experiencia ? Math.min(60, Number(experiencia)) : null })}>Salvar perfil</button>
+      </section>
+
+      <section className={`${css.bloco} ${css.formulario}`}>
+        <h2>Fotos dos seus trabalhos</h2>
+        <p>{fotos.length} de 6 fotos</p>
+        <div className={css.trabalhos}>
+          {fotos.map((f) => (
+            <div key={f.id} style={{ backgroundImage: `url(${f.url})` }}>
+              <button aria-label="Remover foto" onClick={async () => { await supabase().from("fotos_profissional").delete().eq("id", f.id); carregarFotos(); }}>{I.fechar}</button>
+            </div>
+          ))}
+          {fotos.length < 6 && <button onClick={() => entradaFotos.current?.click()}>{I.mais}Adicionar</button>}
+        </div>
+        <input ref={entradaFotos} type="file" accept="image/*" multiple hidden style={{ display: "none" }} onChange={(e) => adicionarFotos(e.target.files)} />
+      </section>
+
+      <section className={`${css.bloco} ${css.formulario}`}>
+        <h2>Reservas e pagamento</h2>
+        <label className={css.chave}>
+          <span>Confirmar reservas automaticamente<span>O morador escolhe um horário livre e já fica confirmado, sem você precisar aceitar. Quem confirma na hora recebe mais reservas.</span></span>
+          <input type="checkbox" checked={dados.confirmacao_automatica} onChange={(e) => salvar({ confirmacao_automatica: e.target.checked })} />
+        </label>
+        <div>
+          <span className={css.rotulo}>Formas de pagamento que você aceita</span>
+          <div className={css.opcoes}>
             {FORMAS_PAGAMENTO.map((f) => {
-              const ativo = dados.formas_pagamento?.includes(f);
+              const ativo = !!dados.formas_pagamento?.includes(f);
               return (
-                <button key={f} className={"chip" + (ativo ? " ativo" : "")} onClick={() => salvar({
+                <button key={f} aria-pressed={ativo} onClick={() => salvar({
                   formas_pagamento: ativo ? dados.formas_pagamento.filter((x) => x !== f) : [...(dados.formas_pagamento ?? []), f],
                 })}>{f}</button>
               );
             })}
           </div>
         </div>
-        <div className="campo">
-          <label>Fotos dos seus trabalhos ({fotos.length}/6)</label>
-          <div className="rolagem-h">
-            {fotos.map((f) => (
-              <div key={f.id} style={{ flex: "none", width: 90, height: 90, borderRadius: 10, background: `center/cover url(${f.url})`, position: "relative" }}>
-                <button aria-label="Remover foto" onClick={async () => { await supabase().from("fotos_profissional").delete().eq("id", f.id); carregar(); }}
-                  style={{ position: "absolute", top: 4, right: 4, border: "none", borderRadius: "50%", width: 24, height: 24, background: "rgba(0,0,0,.55)", color: "#fff", cursor: "pointer" }}>✕</button>
-              </div>
-            ))}
-            {fotos.length < 6 && (
-              <button onClick={() => entradaFotos.current?.click()} className="foto-perfil" style={{ width: 90, height: 90, borderRadius: 10, margin: 0, flex: "none" }}>{I.mais}</button>
-            )}
-          </div>
-          <input ref={entradaFotos} type="file" accept="image/*" multiple hidden onChange={(e) => adicionarFotos(e.target.files)} />
-        </div>
-      </div>
+      </section>
 
-      <div className="cartao pilha">
-        <h2>Reservas</h2>
-        <label className="interruptor">
-          <span>
-            <strong style={{ display: "block" }}>Confirmar reservas automaticamente</strong>
-            <span className="suave">O morador escolhe um horário livre e já fica confirmado, sem você precisar aceitar. Quem confirma na hora recebe mais reservas.</span>
-          </span>
-          <input type="checkbox" checked={dados.confirmacao_automatica} onChange={(e) => salvar({ confirmacao_automatica: e.target.checked })} />
-        </label>
-      </div>
-
-      <div className="cartao pilha">
+      <section className={`${css.bloco} ${css.formulario}`}>
         <h2>Divulgue seu cartão</h2>
-        <span className="suave">Um link com seus serviços, preços e avaliações para colocar no Instagram ou mandar no WhatsApp. Clientes antigos reservam pelo Cerquita e deixam avaliação.</span>
-        <div className="acoes">
-          <a className="botao botao-verde" target="_blank" rel="noopener noreferrer"
+        <p>Um link com seus serviços, preços e avaliações para colocar no Instagram ou mandar no WhatsApp. Clientes antigos reservam pelo Cerquita e deixam avaliação.</p>
+        <div className={css.acoes}>
+          <a className={css.botao} target="_blank" rel="noopener noreferrer"
             href={linkWhatsApp(`Agora dá para agendar comigo pelo Cerquita: ${urlAbsoluta(`/c/${perfil?.id}`)}`)}>WhatsApp</a>
-          <button className="botao botao-secundario" onClick={async () => {
+          <button className={css.botaoContorno} onClick={async () => {
             const r = await compartilhar({ titulo: perfil?.nome ?? "Cerquita", texto: "Agende comigo pelo Cerquita:", url: urlAbsoluta(`/c/${perfil?.id}`) });
             if (r === "copiado") setMsg({ tipo: "ok", texto: "Link do cartão copiado." });
           }}>Compartilhar</button>
         </div>
-        <Link href={`/c/${perfil?.id}`} className="link-pequeno">Ver meu cartão</Link>
-      </div>
+        <Link href={`/c/${perfil?.id}`} className={css.verCartao}>Ver meu cartão</Link>
+      </section>
 
-      <div className="cartao pilha" id="plano">
+      <section className={`${css.bloco} ${css.formulario}`} id="plano">
         <h2>Seu plano</h2>
         {emTeste
-          ? <div className="aviso aviso-info">Você está no período grátis até <strong>{dataCurta(instante(dados.teste_ate, "12:00"))}</strong>. Nada é cobrado até lá.</div>
+          ? <p>Você está no período grátis até <strong>{dataCurta(instante(dados.teste_ate, "12:00"))}</strong>. Nada é cobrado até lá.</p>
           : dados.plano === "teste" && <div className="aviso aviso-erro">Seu período grátis acabou. Escolha um plano.</div>}
-        <button className={"escolha" + (dados.plano === "flex" ? " ativa" : "")} onClick={() => escolherPlano("flex")}>
-          <span className="escolha-icone"><strong>R$10</strong></span>
-          <span><strong>Flex</strong><span className="suave">R$ 10 por cada cliente novo que você atende pelo Cerquita. Clientes que voltam não pagam de novo.</span></span>
-        </button>
-        <button className={"escolha" + (dados.plano === "pro" ? " ativa" : "")} onClick={() => escolherPlano("pro")}>
-          <span className="escolha-icone"><strong>R$29</strong></span>
-          <span><strong>Pro</strong><span className="suave">R$ 29 por mês, clientes novos ilimitados. Compensa a partir de 3 clientes novos por mês.</span></span>
-        </button>
-      </div>
+        <div className={css.planos}>
+          <button aria-pressed={dados.plano === "flex"} onClick={() => escolherPlano("flex")}>
+            <span>Flex <span>R$ 10 por cliente novo</span></span>
+            Você só paga quando atende um cliente novo pelo Cerquita. Clientes que voltam não pagam de novo.
+            {dados.plano === "flex" && <em>Plano escolhido</em>}
+          </button>
+          <button aria-pressed={dados.plano === "pro"} onClick={() => escolherPlano("pro")}>
+            <span>Pro <span>R$ 29 por mês</span></span>
+            Clientes novos ilimitados. Compensa a partir de 3 clientes novos por mês.
+            {dados.plano === "pro" && <em>Plano escolhido</em>}
+          </button>
+        </div>
+      </section>
 
-      <div className="cartao pilha">
-        <h2>Pagamentos ao Cerquita</h2>
-        {pendentes.length === 0 ? <p className="suave">Nada pendente.</p> : (
+      <section className={css.bloco}>
+        <div className={css.titulo}><h2>Pagamentos ao Cerquita</h2></div>
+        {pendentes.length === 0 ? <p className={css.semNada}>Nada pendente.</p> : (
           <>
-            <div className="aviso aviso-info">
-              Pendente: <strong>{dinheiro(totalPendente)}</strong>.{" "}
+            <p className={css.informe}>
+              <strong>{dinheiro(totalPendente)} pendente.</strong>{" "}
               {pix ? <>Pague por Pix para <strong>{pix.nome}</strong>, chave <strong>{pix.chave}</strong>.</> : "A equipe do Cerquita vai te enviar a chave Pix."}
-            </div>
-            {pendentes.map((c) => (
-              <span key={c.id} className="suave">{dataCurta(c.created_at)} · {c.tipo === "pro_mensal" ? `Mensalidade Pro ${c.referencia ?? ""}` : "Cliente novo (Flex)"} · {dinheiro(c.valor)}</span>
-            ))}
+            </p>
+            <ul className={css.linhas}>
+              {pendentes.map((c) => (
+                <li key={c.id}>
+                  <div><h3>{c.tipo === "pro_mensal" ? `Mensalidade Pro ${c.referencia ?? ""}` : "Cliente novo (Flex)"}</h3><p>{dataCurta(c.created_at)}</p></div>
+                  <strong>{dinheiro(c.valor)}</strong>
+                </li>
+              ))}
+            </ul>
           </>
         )}
-        {cobrancas.some((c) => c.pago) && <span className="suave">Já pago: {dinheiro(cobrancas.filter((c) => c.pago).reduce((s, c) => s + Number(c.valor), 0))}</span>}
-      </div>
+        {cobrancas.some((c) => c.pago) && <p className={css.semNada}>Já pago: {dinheiro(cobrancas.filter((c) => c.pago).reduce((s, c) => s + Number(c.valor), 0))}</p>}
+      </section>
     </>
   );
 }
@@ -391,16 +365,3 @@ function ConvidarVizinhos({ setMsg }: { setMsg: (m: Msg) => void }) {
 
 /** Convite para um profissional de confiança entrar no Cerquita */
 const textoIndicar = () => `Oi! Os moradores do meu condomínio contratam serviços pelo Cerquita. Você pode se cadastrar como profissional (2 meses grátis) e receber clientes pertinho: ${typeof window !== "undefined" ? urlAbsoluta("/cadastro") : ""}`;
-
-function IndicarProfissional() {
-  return (
-    <div className="cartao chamada chamada-petroleo" style={{ padding: 14 }}>
-      <span className="chamada-icone">🤝</span>
-      <div className="item-corpo">
-        <strong>Conhece um bom profissional?</strong>
-        <span className="suave">Manicure, diarista, confeiteira, eletricista… Mande o convite.</span>
-      </div>
-      <a className="botao botao-secundario botao-pequeno" style={{ flex: "none" }} href={linkWhatsApp(textoIndicar())} target="_blank" rel="noopener noreferrer">Indicar</a>
-    </div>
-  );
-}

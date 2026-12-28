@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/Auth";
 import { iniciais } from "@/lib/formatos";
-import { IconeVoltar } from "@/components/Icones";
 
 const svg = { width: 24, height: 24, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 export const I = {
@@ -21,6 +20,7 @@ export const I = {
   sino: <svg {...svg}><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>,
   estrela: <svg {...svg}><path d="m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z" /></svg>,
   alerta: <svg {...svg}><path d="M12 4 2.5 20h19zM12 10v4M12 17h.01" /></svg>,
+  fechar: <svg {...svg}><path d="M6 6l12 12M18 6 6 18" /></svg>,
   mais: <svg {...svg}><path d="M12 5v14M5 12h14" /></svg>,
 };
 
@@ -35,21 +35,6 @@ export function Avatar({ nome, foto, tamanho = 48 }: { nome?: string | null; fot
 export function Estrelas({ nota, total }: { nota: number; total?: number }) {
   if (!total) return <span className="etiqueta terracota">Novo</span>;
   return <span className="estrelas">★ {Number(nota).toFixed(1).replace(".", ",")} <span className="suave">({total})</span></span>;
-}
-
-export function Topo({ titulo, voltar, direita }: { titulo: string; voltar?: boolean | string; direita?: React.ReactNode }) {
-  const router = useRouter();
-  return (
-    <div className="topo">
-      {voltar && (
-        <button className="voltar" aria-label="Voltar" onClick={() => (typeof voltar === "string" ? router.push(voltar) : router.back())}>
-          <IconeVoltar />
-        </button>
-      )}
-      <h1>{titulo}</h1>
-      {direita}
-    </div>
-  );
 }
 
 type ItemNav = { href: string; rotulo: string; icone: React.ReactNode };

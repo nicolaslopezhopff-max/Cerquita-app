@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase, mensagemErro } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Guarda } from "@/components/Guarda";
-import { Carregando, Casca, Folha, I, Topo } from "@/components/UI";
+import { Carregando, Casca, Folha, I } from "@/components/UI";
+import { Recado, type Msg } from "@/components/Recado";
+import css from "@/components/Telas.module.css";
 import { DIAS_SEMANA, dataSP, diaCurto, hora, instante } from "@/lib/formatos";
 import type { Disponibilidade } from "@/lib/tipos";
 
@@ -22,7 +24,7 @@ function Conteudo() {
   const [deslocamento, setDeslocamento] = useState(20);
   const [bloqueios, setBloqueios] = useState<Bloqueio[]>([]);
   const [novoBloq, setNovoBloq] = useState<{ data: string; inteiro: boolean; de: string; ate: string; motivo: string } | null>(null);
-  const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
   const [salvando, setSalvando] = useState(false);
 
   const carregar = useCallback(async () => {
@@ -73,82 +75,96 @@ function Conteudo() {
     setNovoBloq(null); carregar();
   }
 
-  if (!semana) return <Casca><Topo titulo="Horários" /><Carregando /></Casca>;
+  const barra = <div className={`${css.barraPerfil} ${css.barraTitulo}`}><h1>Meus horários</h1></div>;
+  if (!semana) return <Casca><div className={css.tela}>{barra}<Carregando /></div></Casca>;
 
   return (
     <Casca>
-      <Topo titulo="Meus horários" />
-      <p className="suave">Quando você atende. Os moradores só veem horários livres dentro destas faixas.</p>
-      {msg && <div className={"aviso " + (msg.tipo === "ok" ? "aviso-ok" : "aviso-erro")}>{msg.texto}</div>}
+      <div className={css.tela}>
+        {barra}
+        <Recado msg={msg} setMsg={setMsg} />
 
-      <div className="lista">
-        {ORDEM.map((d) => (
-          <div key={d} className="cartao pilha" style={{ padding: 14, gap: 8 }}>
-            <label className="interruptor">
-              <strong>{DIAS_SEMANA[d]}</strong>
-              <input type="checkbox" checked={semana[d].length > 0}
-                onChange={(e) => setSemana({ ...semana, [d]: e.target.checked ? [{ inicio: "09:00", fim: "18:00" }] : [] })} />
-            </label>
-            {semana[d].map((f, i) => (
-              <div key={i} className="linha">
-                <input type="time" value={f.inicio} onChange={(e) => mudar(d, i, "inicio", e.target.value)} />
-                <span style={{ flex: "none" }}>até</span>
-                <input type="time" value={f.fim} onChange={(e) => mudar(d, i, "fim", e.target.value)} />
-                <button className="botao botao-texto" style={{ flex: "none" }} aria-label="Remover faixa"
-                  onClick={() => setSemana({ ...semana, [d]: semana[d].filter((_, j) => j !== i) })}>✕</button>
+        <section className={css.bloco}>
+          <div className={css.titulo}><h2>Quando você atende</h2></div>
+          <p className={css.falta}>Os moradores só veem horários livres dentro destes períodos.</p>
+          <div className={css.semana}>
+            {ORDEM.map((d) => (
+              <div key={d}>
+                <label className={css.chave}>
+                  {DIAS_SEMANA[d]}
+                  <input type="checkbox" checked={semana[d].length > 0}
+                    onChange={(e) => setSemana({ ...semana, [d]: e.target.checked ? [{ inicio: "09:00", fim: "18:00" }] : [] })} />
+                </label>
+                {semana[d].map((f, i) => (
+                  <div key={i} className={css.faixa}>
+                    <input type="time" aria-label={`${DIAS_SEMANA[d]}, início`} value={f.inicio} onChange={(e) => mudar(d, i, "inicio", e.target.value)} />
+                    até
+                    <input type="time" aria-label={`${DIAS_SEMANA[d]}, fim`} value={f.fim} onChange={(e) => mudar(d, i, "fim", e.target.value)} />
+                    <button aria-label="Remover período" onClick={() => setSemana({ ...semana, [d]: semana[d].filter((_, j) => j !== i) })}>{I.fechar}</button>
+                  </div>
+                ))}
+                {semana[d].length > 0 && (
+                  <button className={css.linkVerde} onClick={() => setSemana({ ...semana, [d]: [...semana[d], { inicio: "14:00", fim: "18:00" }] })}>Adicionar outro período</button>
+                )}
               </div>
             ))}
-            {semana[d].length > 0 && (
-              <button className="botao botao-texto" style={{ alignSelf: "flex-start", paddingLeft: 0 }}
-                onClick={() => setSemana({ ...semana, [d]: [...semana[d], { inicio: "14:00", fim: "18:00" }] })}>{I.mais} Outra faixa (ex.: depois do almoço)</button>
-            )}
           </div>
-        ))}
-      </div>
+        </section>
 
-      <div className="campo">
-        <label>Tempo de deslocamento entre condomínios</label>
-        <select value={deslocamento} onChange={(e) => setDeslocamento(Number(e.target.value))}>
-          {[0, 10, 15, 20, 30, 45, 60].map((m) => <option key={m} value={m}>{m} min</option>)}
-        </select>
-        <span className="ajuda">Deixamos esse intervalo livre entre atendimentos em condomínios diferentes.</span>
-      </div>
-      <button className="botao" disabled={salvando} onClick={salvar}>{salvando ? "Salvando…" : "Salvar horários"}</button>
+        <section className={`${css.bloco} ${css.formulario}`}>
+          <div>
+            <label htmlFor="deslocamento">Tempo de deslocamento entre condomínios</label>
+            <select id="deslocamento" value={deslocamento} onChange={(e) => setDeslocamento(Number(e.target.value))}>
+              {[0, 10, 15, 20, 30, 45, 60].map((m) => <option key={m} value={m}>{m} min</option>)}
+            </select>
+            <p className={css.ajuda}>Deixamos esse intervalo livre entre atendimentos em condomínios diferentes.</p>
+          </div>
+          <button className={css.botao} disabled={salvando} onClick={salvar}>{salvando ? "Salvando…" : "Salvar horários"}</button>
+        </section>
 
-      <div className="secao">
-        <div className="linha" style={{ justifyContent: "space-between" }}>
-          <span className="secao-titulo" style={{ flex: "none" }}>Folgas e bloqueios</span>
-          <button className="botao botao-texto" style={{ flex: "none" }} onClick={() => setNovoBloq({ data: dataSP(), inteiro: true, de: "09:00", ate: "12:00", motivo: "" })}>{I.mais} Bloquear</button>
-        </div>
-        {bloqueios.length === 0 ? <p className="suave">Nenhum bloqueio. Use para férias, consultas ou dias de folga.</p> : bloqueios.map((b) => (
-          <div key={b.id} className="item" style={{ cursor: "default" }}>
-            <div className="item-corpo">
-              <span className="item-titulo" style={{ textTransform: "capitalize" }}>{diaCurto(b.inicio)}</span>
-              <span className="suave">{hora(b.inicio)} – {hora(b.fim)}{b.motivo ? ` · ${b.motivo}` : ""}</span>
+        <section className={css.bloco}>
+          <div className={css.titulo}>
+            <h2>Folgas e bloqueios</h2>
+            <button onClick={() => setNovoBloq({ data: dataSP(), inteiro: true, de: "09:00", ate: "12:00", motivo: "" })}>Bloquear</button>
+          </div>
+          {bloqueios.length === 0 ? <p className={css.semNada}>Nenhum bloqueio. Use para férias, consultas ou dias de folga.</p> : (
+            <ul className={css.linhas}>
+              {bloqueios.map((b) => {
+                const dia = diaCurto(b.inicio), inteiro = hora(b.inicio) === "00:00" && hora(b.fim) === "23:59";
+                return (
+                  <li key={b.id}>
+                    <div>
+                      <h3>{dia.charAt(0).toUpperCase() + dia.slice(1)}</h3>
+                      <p>{inteiro ? "Dia inteiro" : `${hora(b.inicio)} às ${hora(b.fim)}`}</p>
+                      {b.motivo && <p>{b.motivo}</p>}
+                    </div>
+                    <button className={css.linkVerde} onClick={async () => { await supabase().from("bloqueios").delete().eq("id", b.id); carregar(); }}>Remover</button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        <Folha aberta={!!novoBloq} aoFechar={() => setNovoBloq(null)}>
+          {novoBloq && (
+            <div className={`${css.formulario} ${css.naFolha}`}>
+              <h2>Bloquear horário</h2>
+              <div><label htmlFor="b-dia">Dia</label><input id="b-dia" type="date" min={dataSP()} value={novoBloq.data} onChange={(e) => setNovoBloq({ ...novoBloq, data: e.target.value })} /></div>
+              <label className={css.chave}>Dia inteiro<input type="checkbox" checked={novoBloq.inteiro} onChange={(e) => setNovoBloq({ ...novoBloq, inteiro: e.target.checked })} /></label>
+              {!novoBloq.inteiro && (
+                <div className={css.faixa}>
+                  <input type="time" aria-label="Início" value={novoBloq.de} onChange={(e) => setNovoBloq({ ...novoBloq, de: e.target.value })} />
+                  até
+                  <input type="time" aria-label="Fim" value={novoBloq.ate} onChange={(e) => setNovoBloq({ ...novoBloq, ate: e.target.value })} />
+                </div>
+              )}
+              <div><label htmlFor="b-motivo">Motivo (só você vê)</label><input id="b-motivo" value={novoBloq.motivo} onChange={(e) => setNovoBloq({ ...novoBloq, motivo: e.target.value })} /></div>
+              <button className={css.botao} onClick={adicionarBloqueio}>Bloquear</button>
             </div>
-            <button className="botao botao-texto" style={{ flex: "none" }} onClick={async () => { await supabase().from("bloqueios").delete().eq("id", b.id); carregar(); }}>Remover</button>
-          </div>
-        ))}
+          )}
+        </Folha>
       </div>
-
-      <Folha aberta={!!novoBloq} aoFechar={() => setNovoBloq(null)}>
-        {novoBloq && (
-          <>
-            <h2>Bloquear horário</h2>
-            <div className="campo"><label>Dia</label><input type="date" min={dataSP()} value={novoBloq.data} onChange={(e) => setNovoBloq({ ...novoBloq, data: e.target.value })} /></div>
-            <label className="interruptor"><span>Dia inteiro</span><input type="checkbox" checked={novoBloq.inteiro} onChange={(e) => setNovoBloq({ ...novoBloq, inteiro: e.target.checked })} /></label>
-            {!novoBloq.inteiro && (
-              <div className="linha">
-                <input type="time" value={novoBloq.de} onChange={(e) => setNovoBloq({ ...novoBloq, de: e.target.value })} />
-                <span style={{ flex: "none" }}>até</span>
-                <input type="time" value={novoBloq.ate} onChange={(e) => setNovoBloq({ ...novoBloq, ate: e.target.value })} />
-              </div>
-            )}
-            <div className="campo"><label>Motivo (só você vê)</label><input value={novoBloq.motivo} onChange={(e) => setNovoBloq({ ...novoBloq, motivo: e.target.value })} /></div>
-            <button className="botao" onClick={adicionarBloqueio}>Bloquear</button>
-          </>
-        )}
-      </Folha>
     </Casca>
   );
 }

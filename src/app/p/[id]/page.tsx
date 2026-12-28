@@ -258,24 +258,26 @@ function Conteudo() {
         </section>
 
         {vizinho && <button className={css.denunciar} onClick={() => setDenuncia(true)}>Denunciar este perfil</button>}
-      </div>
 
-      <Folha aberta={denuncia} aoFechar={() => setDenuncia(false)}>
-        <h2>Denunciar</h2>
-        <p className="suave">Conte o que aconteceu. Só a equipe do Cerquita vai ler.</p>
-        <textarea rows={4} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
-        <button className="botao" disabled={!motivo.trim()} onClick={denunciar}>Enviar denúncia</button>
-      </Folha>
-      <Folha aberta={!!resposta} aoFechar={() => setResposta(null)}>
-        {resposta && (
-          <>
-            <h2>Responder {resposta.a.autor}</h2>
-            <p className="suave">A resposta fica pública, embaixo da avaliação. Agradeça e, se algo deu errado, explique com calma: quem lê repara mais na resposta do que na nota.</p>
-            <textarea rows={4} maxLength={1000} value={resposta.texto} onChange={(e) => setResposta({ ...resposta, texto: e.target.value })} placeholder="Obrigada pela confiança! …" />
-            <button className="botao" disabled={!resposta.texto.trim()} onClick={responder}>Publicar resposta</button>
-          </>
-        )}
-      </Folha>
+        <Folha aberta={denuncia} aoFechar={() => setDenuncia(false)}>
+          <div className={`${css.formulario} ${css.naFolha}`}>
+            <h2>Denunciar</h2>
+            <p>Só a equipe do Cerquita vai ler.</p>
+            <div><label htmlFor="motivo">O que aconteceu?</label><textarea id="motivo" rows={4} value={motivo} onChange={(e) => setMotivo(e.target.value)} /></div>
+            <button className={css.botao} disabled={!motivo.trim()} onClick={denunciar}>Enviar denúncia</button>
+          </div>
+        </Folha>
+        <Folha aberta={!!resposta} aoFechar={() => setResposta(null)}>
+          {resposta && (
+            <div className={`${css.formulario} ${css.naFolha}`}>
+              <h2>Responder {resposta.a.autor}</h2>
+              <p>A resposta fica pública, embaixo da avaliação. Agradeça e, se algo deu errado, explique com calma: quem lê repara mais na resposta do que na nota.</p>
+              <div><label htmlFor="resposta">Sua resposta</label><textarea id="resposta" rows={4} maxLength={1000} value={resposta.texto} onChange={(e) => setResposta({ ...resposta, texto: e.target.value })} placeholder="Obrigada pela confiança! …" /></div>
+              <button className={css.botao} disabled={!resposta.texto.trim()} onClick={responder}>Publicar resposta</button>
+            </div>
+          )}
+        </Folha>
+      </div>
     </Casca>
   );
 }

@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase, mensagemErro } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Guarda } from "@/components/Guarda";
-import { Carregando, Casca, Folha, I, Topo, Vazio } from "@/components/UI";
+import { Carregando, Casca, Folha } from "@/components/UI";
+import css from "@/components/Telas.module.css";
+import { plural } from "@/lib/estatisticas";
 import { dinheiro, duracao } from "@/lib/formatos";
 import type { Opcao, Produto, Servico } from "@/lib/tipos";
 
@@ -74,101 +76,108 @@ function Conteudo() {
 
   return (
     <Casca>
-      <Topo titulo="Meus serviços" />
-      {servicos === null ? <Carregando /> : (
-        <>
-          <div className="secao">
-            <div className="linha" style={{ justifyContent: "space-between" }}>
-              <span className="secao-titulo" style={{ flex: "none" }}>Serviços com horário</span>
-              <button className="botao botao-texto" style={{ flex: "none" }} onClick={() => { setErro(""); setFs({ nome: "", descricao: "", preco: "", duracao_min: 60, ativo: true, retorno_dias: null }); }}>{I.mais} Novo</button>
-            </div>
-            {servicos.length === 0 ? <Vazio titulo="Nenhum serviço ainda" texto="Ex.: Manicure, Corte masculino, Massagem relaxante." /> : (
-              <div className="lista">
-                {servicos.map((s) => (
-                  <button key={s.id} className="item" style={{ opacity: s.ativo ? 1 : 0.55 }} onClick={() => { setErro(""); setFs({ id: s.id, nome: s.nome, descricao: s.descricao ?? "", preco: String(s.preco), duracao_min: s.duracao_min, ativo: s.ativo, retorno_dias: s.retorno_dias }); }}>
-                    <div className="item-corpo">
-                      <span className="item-titulo">{s.nome}{!s.ativo && " (pausado)"}</span>
-                      <span className="suave">{duracao(s.duracao_min)}{s.retorno_dias ? ` · lembra o cliente a cada ${s.retorno_dias} dias` : ""}</span>
-                    </div>
-                    <span className="preco">{dinheiro(s.preco)}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="secao">
-            <div className="linha" style={{ justifyContent: "space-between" }}>
-              <span className="secao-titulo" style={{ flex: "none" }}>Encomendas</span>
-              <button className="botao botao-texto" style={{ flex: "none" }} onClick={() => { setErro(""); setFp({ nome: "", descricao: "", preco_base: "", antecedencia_dias: "2", opcoes: "", ativo: true }); }}>{I.mais} Novo</button>
-            </div>
-            {produtos.length === 0 ? <p className="suave">Para quem vende bolos, doces, marmitas… O cliente escolhe a data de entrega.</p> : (
-              <div className="lista">
-                {produtos.map((p) => (
-                  <button key={p.id} className="item" style={{ opacity: p.ativo ? 1 : 0.55 }} onClick={() => { setErro(""); setFp({ id: p.id, nome: p.nome, descricao: p.descricao ?? "", preco_base: String(p.preco_base), antecedencia_dias: String(p.antecedencia_dias), opcoes: opcoesParaTexto(p.opcoes), ativo: p.ativo }); }}>
-                    <div className="item-corpo">
-                      <span className="item-titulo">{p.nome}{!p.ativo && " (pausado)"}</span>
-                      <span className="suave">{p.antecedencia_dias} dia(s) de antecedência</span>
-                    </div>
-                    <span className="preco">{dinheiro(p.preco_base)}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </>
-      )}
-
-      <Folha aberta={!!fs} aoFechar={() => setFs(null)}>
-        {fs && (
+      <div className={css.tela}>
+        <div className={`${css.barraPerfil} ${css.barraTitulo}`}><h1>Meus serviços</h1></div>
+        {servicos === null ? <Carregando /> : (
           <>
-            <h2>{fs.id ? "Editar serviço" : "Novo serviço"}</h2>
-            {erro && <div className="aviso aviso-erro">{erro}</div>}
-            <div className="campo"><label>Nome</label><input value={fs.nome} onChange={(e) => setFs({ ...fs, nome: e.target.value })} placeholder="Ex.: Manicure" /></div>
-            <div className="campo"><label>Descrição (opcional)</label><textarea rows={2} value={fs.descricao} onChange={(e) => setFs({ ...fs, descricao: e.target.value })} /></div>
-            <div className="linha">
-              <div className="campo"><label>Preço (R$)</label><input inputMode="decimal" value={fs.preco} onChange={(e) => setFs({ ...fs, preco: e.target.value })} /></div>
-              <div className="campo"><label>Duração</label>
-                <select value={fs.duracao_min} onChange={(e) => setFs({ ...fs, duracao_min: Number(e.target.value) })}>
-                  {DURACOES.map((d) => <option key={d} value={d}>{duracao(d)}</option>)}
+            <section className={css.bloco}>
+              <div className={css.titulo}>
+                <h2>Serviços com horário</h2>
+                <button onClick={() => { setErro(""); setFs({ nome: "", descricao: "", preco: "", duracao_min: 60, ativo: true, retorno_dias: null }); }}>Adicionar</button>
+              </div>
+              {servicos.length === 0 ? <p className={css.semNada}>Nenhum serviço ainda. Ex.: manicure, corte masculino, massagem relaxante.</p> : (
+                <ul className={css.linhas}>
+                  {servicos.map((s) => (
+                    <li key={s.id} className={css.linhaBotao}>
+                      <button className={s.ativo ? undefined : css.pausado} onClick={() => { setErro(""); setFs({ id: s.id, nome: s.nome, descricao: s.descricao ?? "", preco: String(s.preco), duracao_min: s.duracao_min, ativo: s.ativo, retorno_dias: s.retorno_dias }); }}>
+                        <div>
+                          <h3>{s.nome}</h3>
+                          <p>{!s.ativo && "Pausado, "}{duracao(s.duracao_min)}</p>
+                          {!!s.retorno_dias && <p>Lembra o cliente a cada {s.retorno_dias} dias</p>}
+                        </div>
+                        <strong>{dinheiro(s.preco)}</strong>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section className={css.bloco}>
+              <div className={css.titulo}>
+                <h2>Encomendas</h2>
+                <button onClick={() => { setErro(""); setFp({ nome: "", descricao: "", preco_base: "", antecedencia_dias: "2", opcoes: "", ativo: true }); }}>Adicionar</button>
+              </div>
+              {produtos.length === 0 ? <p className={css.semNada}>Para quem vende bolos, doces, marmitas… O cliente escolhe a data de entrega.</p> : (
+                <ul className={css.linhas}>
+                  {produtos.map((p) => (
+                    <li key={p.id} className={css.linhaBotao}>
+                      <button className={p.ativo ? undefined : css.pausado} onClick={() => { setErro(""); setFp({ id: p.id, nome: p.nome, descricao: p.descricao ?? "", preco_base: String(p.preco_base), antecedencia_dias: String(p.antecedencia_dias), opcoes: opcoesParaTexto(p.opcoes), ativo: p.ativo }); }}>
+                        <div>
+                          <h3>{p.nome}</h3>
+                          <p>{!p.ativo && "Pausado, "}{plural(p.antecedencia_dias, "dia", "dias")} de antecedência</p>
+                        </div>
+                        <strong>{dinheiro(p.preco_base)}</strong>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
+        )}
+
+        <Folha aberta={!!fs} aoFechar={() => setFs(null)}>
+          {fs && (
+            <div className={`${css.formulario} ${css.naFolha}`}>
+              <h2>{fs.id ? "Editar serviço" : "Novo serviço"}</h2>
+              <div><label htmlFor="s-nome">Nome</label><input id="s-nome" value={fs.nome} onChange={(e) => setFs({ ...fs, nome: e.target.value })} placeholder="Ex.: Manicure" /></div>
+              <div><label htmlFor="s-descricao">Descrição (opcional)</label><textarea id="s-descricao" rows={2} value={fs.descricao} onChange={(e) => setFs({ ...fs, descricao: e.target.value })} /></div>
+              <div className={css.duplo}>
+                <div><label htmlFor="s-preco">Preço (R$)</label><input id="s-preco" inputMode="decimal" value={fs.preco} onChange={(e) => setFs({ ...fs, preco: e.target.value })} /></div>
+                <div><label htmlFor="s-duracao">Duração</label>
+                  <select id="s-duracao" value={fs.duracao_min} onChange={(e) => setFs({ ...fs, duracao_min: Number(e.target.value) })}>
+                    {DURACOES.map((d) => <option key={d} value={d}>{duracao(d)}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label htmlFor="retorno">Lembrar o cliente de voltar</label>
+                <select id="retorno" value={fs.retorno_dias ?? ""} onChange={(e) => setFs({ ...fs, retorno_dias: e.target.value ? Number(e.target.value) : null })}>
+                  <option value="">Não lembrar</option>
+                  {RETORNOS.map((d) => <option key={d} value={d}>{d} dias depois</option>)}
                 </select>
+                <p className={css.ajuda}>Ex.: unhas a cada 15 dias, corte a cada 30. O cliente recebe um aviso “hora de repetir?” com o botão de reservar.</p>
               </div>
+              <label className={css.chave}>Disponível para reservar<input type="checkbox" checked={fs.ativo} onChange={(e) => setFs({ ...fs, ativo: e.target.checked })} /></label>
+              {erro && <div className="aviso aviso-erro" role="alert">{erro}</div>}
+              <button className={css.botao} onClick={salvarServico}>Salvar</button>
             </div>
-            <div className="campo">
-              <label htmlFor="retorno">Lembrar o cliente de voltar</label>
-              <select id="retorno" value={fs.retorno_dias ?? ""} onChange={(e) => setFs({ ...fs, retorno_dias: e.target.value ? Number(e.target.value) : null })}>
-                <option value="">Não lembrar</option>
-                {RETORNOS.map((d) => <option key={d} value={d}>{d} dias depois</option>)}
-              </select>
-              <span className="ajuda">Ex.: unhas a cada 15 dias, corte a cada 30. O cliente recebe um aviso “hora de repetir?” com o botão de reservar.</span>
-            </div>
-            <label className="interruptor"><span>Disponível para reservar</span><input type="checkbox" checked={fs.ativo} onChange={(e) => setFs({ ...fs, ativo: e.target.checked })} /></label>
-            <button className="botao" onClick={salvarServico}>Salvar</button>
-          </>
-        )}
-      </Folha>
+          )}
+        </Folha>
 
-      <Folha aberta={!!fp} aoFechar={() => setFp(null)}>
-        {fp && (
-          <>
-            <h2>{fp.id ? "Editar encomenda" : "Nova encomenda"}</h2>
-            {erro && <div className="aviso aviso-erro">{erro}</div>}
-            <div className="campo"><label>Nome</label><input value={fp.nome} onChange={(e) => setFp({ ...fp, nome: e.target.value })} placeholder="Ex.: Bolo de aniversário" /></div>
-            <div className="campo"><label>Descrição (opcional)</label><textarea rows={2} value={fp.descricao} onChange={(e) => setFp({ ...fp, descricao: e.target.value })} /></div>
-            <div className="linha">
-              <div className="campo"><label>Preço a partir de (R$)</label><input inputMode="decimal" value={fp.preco_base} onChange={(e) => setFp({ ...fp, preco_base: e.target.value })} /></div>
-              <div className="campo"><label>Antecedência (dias)</label><input inputMode="numeric" value={fp.antecedencia_dias} onChange={(e) => setFp({ ...fp, antecedencia_dias: e.target.value })} /></div>
+        <Folha aberta={!!fp} aoFechar={() => setFp(null)}>
+          {fp && (
+            <div className={`${css.formulario} ${css.naFolha}`}>
+              <h2>{fp.id ? "Editar encomenda" : "Nova encomenda"}</h2>
+              <div><label htmlFor="p-nome">Nome</label><input id="p-nome" value={fp.nome} onChange={(e) => setFp({ ...fp, nome: e.target.value })} placeholder="Ex.: Bolo de aniversário" /></div>
+              <div><label htmlFor="p-descricao">Descrição (opcional)</label><textarea id="p-descricao" rows={2} value={fp.descricao} onChange={(e) => setFp({ ...fp, descricao: e.target.value })} /></div>
+              <div className={css.duplo}>
+                <div><label htmlFor="p-preco">A partir de (R$)</label><input id="p-preco" inputMode="decimal" value={fp.preco_base} onChange={(e) => setFp({ ...fp, preco_base: e.target.value })} /></div>
+                <div><label htmlFor="p-dias">Dias antes</label><input id="p-dias" inputMode="numeric" value={fp.antecedencia_dias} onChange={(e) => setFp({ ...fp, antecedencia_dias: e.target.value })} /></div>
+              </div>
+              <div>
+                <label htmlFor="p-opcoes">Opções para o cliente escolher</label>
+                <textarea id="p-opcoes" rows={3} value={fp.opcoes} onChange={(e) => setFp({ ...fp, opcoes: e.target.value })} placeholder={"Sabor: Chocolate, Morango, Limão\nTamanho: 15 fatias, 30 fatias"} />
+                <p className={css.ajuda}>Uma por linha, no formato “Nome: opção, opção”.</p>
+              </div>
+              <label className={css.chave}>Disponível para encomendar<input type="checkbox" checked={fp.ativo} onChange={(e) => setFp({ ...fp, ativo: e.target.checked })} /></label>
+              {erro && <div className="aviso aviso-erro" role="alert">{erro}</div>}
+              <button className={css.botao} onClick={salvarProduto}>Salvar</button>
             </div>
-            <div className="campo">
-              <label>Opções para o cliente escolher</label>
-              <textarea rows={3} value={fp.opcoes} onChange={(e) => setFp({ ...fp, opcoes: e.target.value })} placeholder={"Sabor: Chocolate, Morango, Limão\nTamanho: 15 fatias, 30 fatias"} />
-              <span className="ajuda">Uma por linha, no formato “Nome: opção, opção”.</span>
-            </div>
-            <label className="interruptor"><span>Disponível para encomendar</span><input type="checkbox" checked={fp.ativo} onChange={(e) => setFp({ ...fp, ativo: e.target.checked })} /></label>
-            <button className="botao" onClick={salvarProduto}>Salvar</button>
-          </>
-        )}
-      </Folha>
+          )}
+        </Folha>
+      </div>
     </Casca>
   );
 }
