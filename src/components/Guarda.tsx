@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/Auth";
+import { TelaCarregando } from "@/components/TelaCarregando";
 
 type Exige = "deslogado" | "sem-perfil" | "com-perfil";
 
@@ -38,6 +39,6 @@ export function Guarda({ exige, children }: { exige: Exige; children: React.Reac
     if (!carregando && estado !== exige) router.replace(destino(sessao, perfil));
   }, [carregando, estado, exige, router, sessao, perfil]);
 
-  if (!ok) return <div className="tela tela-centro"><div className="carregando" /></div>;
+  if (!ok) return <TelaCarregando />;
   return <>{children}</>;
 }

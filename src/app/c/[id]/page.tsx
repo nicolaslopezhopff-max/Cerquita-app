@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { lembrarVolta } from "@/components/Guarda";
+import { TelaCarregando } from "@/components/TelaCarregando";
 import { IconeCasa, IconeMarca } from "@/components/Icones";
 import { Carregando, I } from "@/components/UI";
 import { estilo } from "@/components/Categorias";
@@ -20,7 +21,7 @@ type Cartao = {
 
 /** Cartão público do profissional, para ele divulgar no Instagram e no WhatsApp. */
 export default function CartaoPublico() {
-  return <Suspense fallback={<main className="tela"><Carregando /></main>}><Conteudo /></Suspense>;
+  return <Suspense fallback={<TelaCarregando />}><Conteudo /></Suspense>;
 }
 
 function Conteudo() {
