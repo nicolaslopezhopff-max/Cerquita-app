@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase, mensagemErro } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
-import { Marca } from "@/components/Icones";
+import { Entrada } from "@/components/Entrada";
+import css from "@/components/Telas.module.css";
 
 export default function NovaSenha() {
   const { carregando, sessao } = useAuth();
@@ -25,26 +26,25 @@ export default function NovaSenha() {
   }
 
   return (
-    <main className="tela tela-centro">
-      <Marca />
+    <Entrada>
       {carregando ? <div className="carregando" /> : !sessao ? (
-        <div className="cartao pilha">
-          <h2>Link expirado</h2>
+        <section className={`${css.bloco} ${css.formulario}`}>
+          <h1>Link expirado</h1>
           <p>Abra de novo o link do e-mail ou peça um novo na tela de entrar.</p>
-          <button className="botao" onClick={() => router.replace("/entrar")}>Ir para entrar</button>
-        </div>
+          <button className={css.botao} onClick={() => router.replace("/entrar")}>Ir para entrar</button>
+        </section>
       ) : (
-        <form className="cartao pilha" onSubmit={salvar}>
-          <h2>Nova senha</h2>
-          {erro && <div className="aviso aviso-erro">{erro}</div>}
-          <div className="campo">
+        <form className={`${css.bloco} ${css.formulario}`} onSubmit={salvar}>
+          <h1>Criar nova senha</h1>
+          <div>
             <label htmlFor="senha">Nova senha</label>
             <input id="senha" type="password" autoComplete="new-password" required value={senha} onChange={(e) => setSenha(e.target.value)} />
-            <span className="ajuda">Mínimo de 8 caracteres.</span>
+            <p className={css.ajuda}>Mínimo de 8 caracteres.</p>
           </div>
-          <button className="botao" disabled={enviando}>{enviando ? "Salvando…" : "Salvar senha"}</button>
+          {erro && <div className="aviso aviso-erro" role="alert">{erro}</div>}
+          <button className={css.botao} disabled={enviando}>{enviando ? "Salvando…" : "Salvar senha"}</button>
         </form>
       )}
-    </main>
+    </Entrada>
   );
 }

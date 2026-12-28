@@ -1,4 +1,4 @@
-/* Visual novo: busca, perfil do profissional, reservar, encomendar, reservas, mensagens, conta do morador, orçamentos e avisos.
+/* Visual novo: busca, perfil do profissional, reservar, encomendar, reservas, mensagens, conta do morador, orçamentos, avisos e entrada (entrar, criar conta, completar o perfil).
    Vale só para o que está dentro de .tela; as outras telas seguem com o globals.css. */
 
 /* Fundo e fonte da página inteira (inclui o menu inferior) quando uma dessas telas está aberta */
@@ -296,3 +296,24 @@ a.aviso:active { background: var(--fundo-verde); }
 .aviso time { font-size: 13px; color: var(--cinza); }
 .novo strong { font-weight: 700; }
 .ponto { position: absolute; top: 19px; right: 16px; width: 9px; height: 9px; border-radius: 50%; background: var(--laranja); }
+
+/* ===================== ENTRADA ===================== */
+.entrada { padding: 36px 16px 24px; }
+.entrada .marca { font-size: 28px; }
+.entrada p { margin-top: 6px; font-size: 15px; text-wrap: balance; }
+.formulario h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.formulario > .bio { margin-top: 0; font-size: 16px; color: var(--tinta); }
+.esqueci { align-self: center; margin: -8px 0; }
+/* Botão do Google: branco com borda, não verde */
+.tela .formulario :global(.botao-secundario) { height: 48px; padding: 0 14px; border: 1px solid #c3cecb; background: #fff; color: var(--tinta); font-size: 15px; font-weight: 600; }
+.barraPerfil .sairBarra { width: auto; padding: 0 10px; font-size: 15px; font-weight: 600; }
+.blocos { display: flex; flex-direction: column; gap: 12px; }
+.perfis { padding: 4px 0 0 16px; }
+.perfis button { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 14px; width: 100%; padding: 14px 16px 15px 0; text-align: left; font-size: 14px; color: var(--cinza); }
+.perfis button + button { border-top: 1px solid var(--linha); }
+.perfis svg { margin-top: 2px; color: var(--petroleo); }
+.perfis strong { display: block; font-size: 16px; font-weight: 600; color: var(--tinta); }
+.suaFoto { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 14px; align-items: center; }
+.suaFoto .foto { width: 88px; height: 88px; margin: 0; }
+.suaFoto .rotulo { margin: 0; }
+.suaFoto .linkVerde { margin-bottom: -10px; }

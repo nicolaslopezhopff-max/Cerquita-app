@@ -5,10 +5,12 @@ import { supabase, mensagemErro } from "@/lib/supabase";
 import { enviarFoto } from "@/lib/imagem";
 import { useAuth } from "@/components/Auth";
 import { Guarda } from "@/components/Guarda";
-import { IconeCamera, IconeCasa, IconeMaleta, IconeVoltar, Marca } from "@/components/Icones";
+import { estilo } from "@/components/Categorias";
+import { IconeCamera, IconeCasa, IconeMaleta, IconeVoltar } from "@/components/Icones";
+import css from "@/components/Telas.module.css";
 
 type Recinto = { id: string; nome: string };
-type Categoria = { id: number; nome: string; tipo: string };
+type Categoria = { id: number; nome: string; slug: string };
 
 export default function CompletarPerfil() {
   return (
@@ -28,38 +30,36 @@ function Formulario() {
   useEffect(() => {
     const sb = supabase();
     sb.from("recintos").select("id, nome").eq("ativo", true).order("nome").then(({ data }) => setRecintos(data ?? []));
-    sb.from("categorias").select("id, nome, tipo").order("ordem").then(({ data }) => setCategorias(data ?? []));
+    sb.from("categorias").select("id, nome, slug").order("ordem").then(({ data }) => setCategorias(data ?? []));
   }, []);
 
   return (
     <main className="tela">
-      <div className="linha" style={{ justifyContent: "space-between" }}>
-        <div style={{ flex: "none" }}><Marca /></div>
-        <button className="botao botao-texto" style={{ flex: "none" }} onClick={sair}>Sair</button>
-      </div>
-
-      {!tipo && (
-        <div className="pilha">
-          <h1>Bem-vindo!</h1>
-          <p className="suave">Como você vai usar o Cerquita?</p>
-          <button className="escolha" onClick={() => setTipo("vizinho")}>
-            <span className="escolha-icone"><IconeCasa /></span>
-            <span><strong>Sou morador</strong><span className="suave">Quero contratar serviços e fazer encomendas no meu condomínio.</span></span>
-          </button>
-          <button className="escolha" onClick={() => setTipo("profissional")}>
-            <span className="escolha-icone"><IconeMaleta /></span>
-            <span><strong>Sou profissional</strong><span className="suave">Quero oferecer meus serviços aos moradores.</span></span>
-          </button>
+      <div className={css.tela}>
+        <div className={`${css.barraPerfil} ${tipo ? "" : css.barraTitulo}`}>
+          {tipo && <button aria-label="Voltar" onClick={() => setTipo(null)}><IconeVoltar tamanho={26} /></button>}
+          <h1>{tipo === "vizinho" ? "Seus dados" : tipo ? "Perfil profissional" : "Bem-vindo ao Cerquita"}</h1>
+          <button className={css.sairBarra} onClick={sair}>Sair</button>
         </div>
-      )}
 
-      {tipo && (
-        <button className="botao botao-texto" style={{ alignSelf: "flex-start", paddingLeft: 0 }} onClick={() => setTipo(null)}>
-          <IconeVoltar tamanho={18} /> Voltar
-        </button>
-      )}
-      {tipo === "vizinho" && <FormVizinho recintos={recintos} nomeInicial={nomeInicial} aoConcluir={recarregarPerfil} />}
-      {tipo === "profissional" && <FormProfissional recintos={recintos} categorias={categorias} nomeInicial={nomeInicial} aoConcluir={recarregarPerfil} />}
+        {!tipo && (
+          <section className={css.bloco}>
+            <div className={css.titulo}><h2>Como você vai usar o app?</h2></div>
+            <div className={css.perfis}>
+              <button onClick={() => setTipo("vizinho")}>
+                <IconeCasa tamanho={26} />
+                <span><strong>Sou morador</strong>Quero contratar serviços e fazer encomendas no meu condomínio.</span>
+              </button>
+              <button onClick={() => setTipo("profissional")}>
+                <IconeMaleta tamanho={26} />
+                <span><strong>Sou profissional</strong>Quero oferecer meus serviços aos moradores.</span>
+              </button>
+            </div>
+          </section>
+        )}
+        {tipo === "vizinho" && <FormVizinho recintos={recintos} nomeInicial={nomeInicial} aoConcluir={recarregarPerfil} />}
+        {tipo === "profissional" && <FormProfissional recintos={recintos} categorias={categorias} nomeInicial={nomeInicial} aoConcluir={recarregarPerfil} />}
+      </div>
     </main>
   );
 }
@@ -87,16 +87,15 @@ function FormVizinho({ recintos, nomeInicial, aoConcluir }: { recintos: Recinto[
   }
 
   return (
-    <form className="pilha" onSubmit={enviar}>
-      <h1>Seus dados</h1>
-      <p className="suave">Só os profissionais com quem você marcar algo veem sua torre e seu apartamento.</p>
-      {erro && <div className="aviso aviso-erro">{erro}</div>}
-      <div className="campo">
+    <form className={`${css.bloco} ${css.formulario}`} onSubmit={enviar}>
+      {recintos.length === 1 && <h2>{recintos[0].nome}</h2>}
+      <p>Só os profissionais com quem você marcar algo veem sua torre e seu apartamento.</p>
+      <div>
         <label htmlFor="nome">Nome</label>
         <input id="nome" autoComplete="name" required value={nome} onChange={(e) => setNome(e.target.value)} />
       </div>
       {recintos.length > 1 && (
-        <div className="campo">
+        <div>
           <label htmlFor="recinto">Condomínio</label>
           <select id="recinto" required value={recinto} onChange={(e) => setRecinto(e.target.value)}>
             <option value="">Escolha…</option>
@@ -104,26 +103,24 @@ function FormVizinho({ recintos, nomeInicial, aoConcluir }: { recintos: Recinto[
           </select>
         </div>
       )}
-      {recintos.length === 1 && (
-        <div className="aviso aviso-info">Condomínio: <strong>{recintos[0].nome}</strong></div>
-      )}
-      <div className="campo">
+      <div>
         <label htmlFor="codigo">Código do condomínio</label>
         <input id="codigo" required autoCapitalize="characters" autoComplete="off" value={codigo}
-          onChange={(e) => setCodigo(e.target.value.toUpperCase())} style={{ letterSpacing: "0.15em", fontWeight: 700 }} />
-        <span className="ajuda">Está nos cartazes dos elevadores e da portaria.</span>
+          onChange={(e) => setCodigo(e.target.value.toUpperCase())} style={{ letterSpacing: "0.12em", fontWeight: 600 }} />
+        <p className={css.ajuda}>Está nos cartazes dos elevadores e da portaria.</p>
       </div>
-      <div className="linha">
-        <div className="campo">
+      <div className={css.duplo}>
+        <div>
           <label htmlFor="torre">Torre</label>
           <input id="torre" required value={torre} onChange={(e) => setTorre(e.target.value)} />
         </div>
-        <div className="campo">
+        <div>
           <label htmlFor="apto">Apartamento</label>
           <input id="apto" required inputMode="numeric" value={apto} onChange={(e) => setApto(e.target.value)} />
         </div>
       </div>
-      <button className="botao" disabled={enviando}>{enviando ? "Salvando…" : "Concluir"}</button>
+      {erro && <div className="aviso aviso-erro" role="alert">{erro}</div>}
+      <button className={css.botao} disabled={enviando}>{enviando ? "Salvando…" : "Concluir"}</button>
     </form>
   );
 }
@@ -172,65 +169,72 @@ function FormProfissional({ recintos, categorias, nomeInicial, aoConcluir }: {
   }
 
   return (
-    <form className="pilha" onSubmit={enviar}>
-      <h1>Seu perfil profissional</h1>
-      <p className="suave">Você tem 2 meses grátis. Depois escolhe entre Flex (R$ 10 por cliente novo) ou Pro (R$ 29 por mês).</p>
-      {erro && <div className="aviso aviso-erro">{erro}</div>}
+    <form className={css.blocos} onSubmit={enviar}>
+      <section className={css.bloco}>
+        <p className={css.informe}><strong>Você tem 2 meses grátis.</strong> Depois escolhe entre Flex (R$ 10 por cliente novo) ou Pro (R$ 29 por mês).</p>
+      </section>
 
-      <button type="button" className={"foto-perfil" + (previa ? " com-foto" : "")}
-        style={previa ? { backgroundImage: `url(${previa})` } : undefined}
-        onClick={() => entrada.current?.click()} aria-label="Escolher foto">
-        {!previa && <IconeCamera tamanho={28} />}
-      </button>
-      <p className="suave centro">{previa ? "Toque para trocar" : "Sua foto (obrigatória)"}</p>
-      <input ref={entrada} type="file" accept="image/*" hidden onChange={(e) => escolherFoto(e.target.files?.[0])} />
+      <section className={`${css.bloco} ${css.formulario}`}>
+        <h2>Como os clientes veem você</h2>
+        <div className={css.suaFoto}>
+          <button type="button" className={css.foto} style={previa ? { backgroundImage: `url(${previa})` } : undefined}
+            onClick={() => entrada.current?.click()} aria-label="Escolher foto">
+            {!previa && <IconeCamera />}
+          </button>
+          <div>
+            <span className={css.rotulo}>Sua foto</span>
+            <p className={css.data}>Os moradores confiam mais quando veem quem vai até a casa deles.</p>
+            <button type="button" className={css.linkVerde} onClick={() => entrada.current?.click()}>{previa ? "Trocar foto" : "Adicionar foto"}</button>
+          </div>
+          <input ref={entrada} type="file" accept="image/*" hidden style={{ display: "none" }} onChange={(e) => escolherFoto(e.target.files?.[0])} />
+        </div>
+        <div>
+          <label htmlFor="nome">Nome</label>
+          <input id="nome" autoComplete="name" required value={nome} onChange={(e) => setNome(e.target.value)} />
+        </div>
+      </section>
 
-      <div className="campo">
-        <label htmlFor="nome">Nome que os clientes vão ver</label>
-        <input id="nome" autoComplete="name" required value={nome} onChange={(e) => setNome(e.target.value)} />
-      </div>
-
-      <div className="campo">
-        <label>O que você faz?</label>
-        <div className="chips">
+      <section className={css.bloco}>
+        <div className={css.titulo}><h2>O que você faz?</h2></div>
+        <div className={css.categorias}>
           {categorias.map((c) => (
-            <button type="button" key={c.id} className={"chip" + (categoria === c.id ? " ativo" : "")} onClick={() => setCategoria(c.id)}>
-              {c.nome}
-            </button>
+            <button type="button" key={c.id} aria-pressed={categoria === c.id} onClick={() => setCategoria(c.id)}>{estilo(c.slug).icone}{c.nome}</button>
           ))}
         </div>
-      </div>
-
-      <div className="campo">
-        <label htmlFor="doc">CPF ou CNPJ do MEI</label>
-        <input id="doc" required inputMode="numeric" autoComplete="off" value={documento} onChange={(e) => setDocumento(e.target.value)} />
-        <span className="ajuda">Não aparece para ninguém. Serve para dar segurança aos moradores.</span>
-      </div>
-
-      <div className="campo">
-        <label htmlFor="tel">Celular</label>
-        <input id="tel" type="tel" autoComplete="tel" inputMode="tel" required value={telefone} onChange={(e) => setTelefone(e.target.value)} />
-        <span className="ajuda">Só para contato da equipe do Cerquita.</span>
-      </div>
+      </section>
 
       {recintos.length > 1 && (
-        <div className="campo">
-          <label>Onde você atende?</label>
-          <div className="chips">
+        <section className={`${css.bloco} ${css.formulario}`}>
+          <h2>Onde você atende?</h2>
+          <div className={css.opcoes}>
             {recintos.map((r) => {
               const ativo = selecionados.includes(r.id);
               return (
-                <button type="button" key={r.id} className={"chip" + (ativo ? " ativo" : "")}
+                <button type="button" key={r.id} aria-pressed={ativo}
                   onClick={() => setAtende(ativo ? selecionados.filter((x) => x !== r.id) : [...selecionados, r.id])}>
                   {r.nome}
                 </button>
               );
             })}
           </div>
-        </div>
+        </section>
       )}
 
-      <button className="botao" disabled={enviando}>{enviando ? "Salvando…" : "Concluir cadastro"}</button>
+      <section className={`${css.bloco} ${css.formulario}`}>
+        <h2>Só para a equipe do Cerquita</h2>
+        <div>
+          <label htmlFor="doc">CPF ou CNPJ do MEI</label>
+          <input id="doc" required inputMode="numeric" autoComplete="off" value={documento} onChange={(e) => setDocumento(e.target.value)} />
+          <p className={css.ajuda}>Não aparece para ninguém. Serve para dar segurança aos moradores.</p>
+        </div>
+        <div>
+          <label htmlFor="tel">Celular</label>
+          <input id="tel" type="tel" autoComplete="tel" inputMode="tel" required value={telefone} onChange={(e) => setTelefone(e.target.value)} />
+          <p className={css.ajuda}>Só para a equipe falar com você.</p>
+        </div>
+        {erro && <div className="aviso aviso-erro" role="alert">{erro}</div>}
+        <button className={css.botao} disabled={enviando}>{enviando ? "Salvando…" : "Concluir cadastro"}</button>
+      </section>
     </form>
   );
 }
