@@ -2,18 +2,23 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { Guarda } from "@/components/Guarda";
 import { AtivarAvisos } from "@/components/Avisos";
-import { Carregando, Casca, Topo, Vazio } from "@/components/UI";
+import { Carregando, Casca, I } from "@/components/UI";
+import { estilo } from "@/components/Categorias";
+import { IconeVoltar } from "@/components/Icones";
+import css from "@/components/Telas.module.css";
 import { hora, quando } from "@/lib/formatos";
 
 type Aviso = { id: string; tipo: string; titulo: string; corpo: string | null; link: string | null; lida: boolean; created_at: string };
 
-const ICONE: Record<string, string> = {
-  reserva_nova: "📅", reserva_confirmada: "✅", reserva_recusada: "↩️", reserva_cancelada: "✖️", avaliar: "⭐", avaliacao: "⭐",
-  penalizacao: "⚠️", lista_espera: "⏰", encomenda_nova: "🎂", encomenda: "🎂", mensagem: "💬",
-  orcamento: "🧰", proposta: "📝", proposta_aceita: "🎉", proposta_recusada: "📝", lembrete: "🔔", retorno: "🔁",
+const bolo = estilo("doces").icone;
+const ICONE: Record<string, React.ReactNode> = {
+  reserva_nova: I.calendario, reserva_confirmada: I.calendario, reserva_recusada: I.calendario, reserva_cancelada: I.calendario, retorno: I.calendario,
+  avaliar: I.estrela, avaliacao: I.estrela, penalizacao: I.alerta, lista_espera: I.relogio, encomenda_nova: bolo, encomenda: bolo, mensagem: I.chat,
+  orcamento: I.lista, proposta: I.lista, proposta_aceita: I.lista, proposta_recusada: I.lista,
 };
 
 export default function Avisos() {
@@ -21,6 +26,7 @@ export default function Avisos() {
 }
 
 function Conteudo() {
+  const router = useRouter();
   const [avisos, setAvisos] = useState<Aviso[] | null>(null);
 
   useEffect(() => {
@@ -34,30 +40,37 @@ function Conteudo() {
 
   return (
     <Casca>
-      <Topo titulo="Avisos" voltar />
-      <AtivarAvisos />
-      {avisos === null ? <Carregando /> : avisos.length === 0 ? (
-        <Vazio titulo="Nenhum aviso por enquanto" texto="Confirmações, mensagens, propostas e lembretes aparecem aqui." />
-      ) : (
-        <div className="lista">
-          {avisos.map((a) => {
-            const conteudo = (
-              <>
-                <span className="aviso-icone">{ICONE[a.tipo] ?? "🔔"}</span>
-                <div className="item-corpo">
-                  <span className="item-titulo">{a.titulo}</span>
-                  {a.corpo && <span className="suave">{a.corpo}</span>}
-                  <span className="suave" style={{ fontSize: 12 }}>{quando(a.created_at)} às {hora(a.created_at)}</span>
-                </div>
-                {!a.lida && <span className="ponto-novo" aria-label="Novo" />}
-              </>
-            );
-            return a.link
-              ? <Link key={a.id} href={a.link} className="item">{conteudo}</Link>
-              : <div key={a.id} className="item" style={{ cursor: "default" }}>{conteudo}</div>;
-          })}
+      <div className={css.tela}>
+        <div className={css.barraPerfil}>
+          <button aria-label="Voltar" onClick={() => router.back()}><IconeVoltar tamanho={26} /></button>
+          <h1>Avisos</h1>
         </div>
-      )}
+        <AtivarAvisos />
+        {avisos === null ? <Carregando /> : avisos.length === 0 ? (
+          <section className={`${css.bloco} ${css.vazio}`}>
+            <strong>Nenhum aviso por enquanto</strong>
+            <p>Confirmações, mensagens, propostas e lembretes aparecem aqui.</p>
+          </section>
+        ) : (
+          <ul className={`${css.bloco} ${css.avisos}`}>
+            {avisos.map((a) => {
+              const classe = `${css.aviso} ${a.lida ? "" : css.novo}`;
+              const conteudo = (
+                <>
+                  {ICONE[a.tipo] ?? I.sino}
+                  <div>
+                    <strong>{a.titulo}</strong>
+                    {a.corpo && <p>{a.corpo}</p>}
+                    <time dateTime={a.created_at}>{quando(a.created_at)} às {hora(a.created_at)}</time>
+                  </div>
+                  {!a.lida && <span className={css.ponto} role="img" aria-label="Novo" />}
+                </>
+              );
+              return <li key={a.id}>{a.link ? <Link href={a.link} className={classe}>{conteudo}</Link> : <div className={classe}>{conteudo}</div>}</li>;
+            })}
+          </ul>
+        )}
+      </div>
     </Casca>
   );
 }

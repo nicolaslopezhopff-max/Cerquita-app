@@ -6,8 +6,10 @@ import { supabase, mensagemErro } from "@/lib/supabase";
 import { enviarFoto } from "@/lib/imagem";
 import { useAuth } from "@/components/Auth";
 import { Guarda } from "@/components/Guarda";
-import { Casca, I, Topo } from "@/components/UI";
-import { BlocoCategoria } from "@/components/Categorias";
+import { Casca, I } from "@/components/UI";
+import { estilo } from "@/components/Categorias";
+import { IconeVoltar } from "@/components/Icones";
+import css from "@/components/Telas.module.css";
 import type { Categoria } from "@/lib/tipos";
 
 export default function NovoOrcamento() {
@@ -55,43 +57,60 @@ function Conteudo() {
     }
   }
 
-  const nomeCategoria = categorias.find((c) => c.id === categoria)?.nome;
   return (
     <Casca semNav>
-      <Topo titulo="Pedir orçamento" voltar />
-      <p className="suave">Conte o que você precisa. Os profissionais que atendem o seu condomínio recebem o pedido e mandam propostas com preço. Você compara e escolhe, sem compromisso.</p>
+      <div className={`${css.tela} ${css.comRodape}`}>
+        <div className={css.barraPerfil}>
+          <button aria-label="Voltar" onClick={() => router.back()}><IconeVoltar tamanho={26} /></button>
+          <h1>Pedir orçamento</h1>
+        </div>
 
-      <div className="secao">
-        <span className="secao-titulo">Tipo de serviço</span>
-        <div className="rolagem-h">
-          {categorias.map((c) => <BlocoCategoria key={c.id} slug={c.slug} nome={c.nome} ativo={categoria === c.id} onClick={() => setCategoria(c.id)} />)}
+        <section className={css.bloco}>
+          <p className={css.informe}>Conte o que você precisa. Os profissionais que atendem o seu condomínio recebem o pedido e mandam propostas com preço. Você compara e escolhe, sem compromisso.</p>
+        </section>
+
+        <section className={css.bloco}>
+          <div className={css.titulo}><h2>Tipo de serviço</h2></div>
+          <div className={css.categorias}>
+            {categorias.map((c) => (
+              <button key={c.id} aria-pressed={categoria === c.id} onClick={() => setCategoria(c.id)}>{estilo(c.slug).icone}{c.nome}</button>
+            ))}
+          </div>
+        </section>
+
+        <section className={`${css.bloco} ${css.formulario}`}>
+          <h2>Seu pedido</h2>
+          <div>
+            <label htmlFor="titulo">O que você precisa?</label>
+            <input id="titulo" maxLength={120} value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: Instalar chuveiro elétrico" />
+          </div>
+          <div>
+            <label htmlFor="descricao">Detalhes (opcional)</label>
+            <textarea id="descricao" rows={4} maxLength={2000} value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Medidas, quantidade, sabor, marca, o que já tem em casa…" />
+          </div>
+          <div>
+            <label htmlFor="quando">Para quando? (opcional)</label>
+            <input id="quando" maxLength={120} value={quando} onChange={(e) => setQuando(e.target.value)} placeholder="Ex.: sábado de manhã" />
+          </div>
+          <div>
+            <span className={css.rotulo}>Foto (opcional)</span>
+            <button className={`${css.botaoContorno} ${css.arquivo}`} onClick={() => entrada.current?.click()}>{I.mais}<span>{foto ? foto.name : "Adicionar uma foto"}</span></button>
+            <input ref={entrada} type="file" accept="image/*" hidden style={{ display: "none" }} onChange={(e) => setFoto(e.target.files?.[0] ?? null)} />
+            <p className={css.ajuda}>Uma foto ajuda o profissional a dar um preço certo.</p>
+          </div>
+        </section>
+
+        <p className={css.informe}>
+          O pedido mostra só a sua torre (não o apartamento) e fica aberto por 7 dias. Ao aceitar uma proposta, abrimos uma conversa para vocês combinarem os detalhes.
+        </p>
+
+        <div className={css.rodape}>
+          {erro && <div className="aviso aviso-erro" role="alert">{erro}</div>}
+          <button className={css.botao} disabled={!categoria || titulo.trim().length < 3 || enviando} onClick={enviar}>
+            {enviando ? "Enviando…" : !categoria ? "Escolha o tipo de serviço" : titulo.trim().length < 3 ? "Diga o que você precisa" : "Enviar pedido"}
+          </button>
         </div>
       </div>
-      <div className="campo">
-        <label htmlFor="titulo">O que você precisa?</label>
-        <input id="titulo" maxLength={120} value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: Instalar chuveiro elétrico, bolo para 40 pessoas" />
-      </div>
-      <div className="campo">
-        <label htmlFor="descricao">Detalhes (opcional)</label>
-        <textarea id="descricao" rows={4} maxLength={2000} value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Medidas, quantidade, sabor, marca, o que já tem em casa…" />
-      </div>
-      <div className="campo">
-        <label htmlFor="quando">Para quando? (opcional)</label>
-        <input id="quando" maxLength={120} value={quando} onChange={(e) => setQuando(e.target.value)} placeholder="Ex.: sábado de manhã, o quanto antes" />
-      </div>
-      <div className="campo">
-        <label>Foto (opcional)</label>
-        <button className="botao botao-secundario" onClick={() => entrada.current?.click()}>{I.mais} {foto ? foto.name : "Adicionar uma foto"}</button>
-        <input ref={entrada} type="file" accept="image/*" hidden onChange={(e) => setFoto(e.target.files?.[0] ?? null)} />
-        <span className="ajuda">Uma foto ajuda o profissional a dar um preço certo.</span>
-      </div>
-      <div className="aviso aviso-info">
-        O pedido mostra só a sua torre (não o apartamento) e fica aberto por 7 dias. Ao aceitar uma proposta, abrimos uma conversa para vocês combinarem os detalhes.
-      </div>
-      {erro && <div className="aviso aviso-erro">{erro}</div>}
-      <button className="botao" disabled={!categoria || titulo.trim().length < 3 || enviando} onClick={enviar}>
-        {enviando ? "Enviando…" : nomeCategoria ? `Enviar para os profissionais de ${nomeCategoria}` : "Escolha o tipo de serviço"}
-      </button>
     </Casca>
   );
 }

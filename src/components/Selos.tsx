@@ -18,13 +18,3 @@ export function Selos({ est, confirmacaoAutomatica, experiencia }: {
     </div>
   );
 }
-
-/** "3 vizinhos daqui já contrataram · 2 clientes voltaram" — prova social do próprio condomínio */
-export function ProvaSocial({ est, curta }: { est?: Estatistica; curta?: boolean }) {
-  if (!est) return null;
-  const partes: string[] = [];
-  if (est.vizinhos_do_condominio > 0) partes.push(plural(est.vizinhos_do_condominio, "vizinho daqui já contratou", "vizinhos daqui já contrataram"));
-  if (est.clientes_que_voltaram > 0 && !curta) partes.push(plural(est.clientes_que_voltaram, "cliente voltou", "clientes voltaram"));
-  if (!partes.length) return null;
-  return <span className="prova-social">{partes.join(" · ")}</span>;
-}

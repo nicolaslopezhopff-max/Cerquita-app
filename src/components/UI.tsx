@@ -18,6 +18,9 @@ export const I = {
   coracaoCheio: <svg {...svg} fill="currentColor"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>,
   escudo: <svg {...svg}><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" /></svg>,
   enviar: <svg {...svg}><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" /></svg>,
+  sino: <svg {...svg}><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>,
+  estrela: <svg {...svg}><path d="m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z" /></svg>,
+  alerta: <svg {...svg}><path d="M12 4 2.5 20h19zM12 10v4M12 17h.01" /></svg>,
   mais: <svg {...svg}><path d="M12 5v14M5 12h14" /></svg>,
 };
 

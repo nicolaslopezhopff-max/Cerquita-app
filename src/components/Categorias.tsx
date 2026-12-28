@@ -27,14 +27,3 @@ export function EtiquetaCategoria({ slug, nome }: { slug?: string | null; nome?:
   const e = estilo(slug);
   return <span className="etiqueta" style={{ background: e.fundo, color: e.cor }}>{nome}</span>;
 }
-
-/** Bloco de categoria (ícone num círculo colorido + nome), usado na busca */
-export function BlocoCategoria({ slug, nome, ativo, onClick }: { slug: string; nome: string; ativo: boolean; onClick: () => void }) {
-  const e = estilo(slug);
-  return (
-    <button className={"bloco-categoria" + (ativo ? " ativo" : "")} onClick={onClick} style={ativo ? { borderColor: e.cor, background: e.fundo } : undefined}>
-      <span className="bloco-categoria-icone" style={{ background: e.fundo, color: e.cor }}>{e.icone}</span>
-      <span>{nome}</span>
-    </button>
-  );
-}
