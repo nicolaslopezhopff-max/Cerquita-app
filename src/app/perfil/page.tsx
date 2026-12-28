@@ -8,7 +8,9 @@ import { useAuth } from "@/components/Auth";
 import { Guarda } from "@/components/Guarda";
 import { Avatar, Casca, I, Topo } from "@/components/UI";
 import { AtivarAvisos } from "@/components/Avisos";
+import css from "@/components/Telas.module.css";
 import { compartilhar, linkWhatsApp, urlAbsoluta } from "@/lib/compartilhar";
+import { plural } from "@/lib/estatisticas";
 import { dataCurta, dataSP, dinheiro, instante } from "@/lib/formatos";
 import { FORMAS_PAGAMENTO, type Categoria } from "@/lib/tipos";
 
@@ -57,9 +59,65 @@ function Conteudo() {
   }
 
   if (!perfil) return null;
+
+  const recado = msg && <div className={`aviso ${msg.tipo === "ok" ? "aviso-ok" : "aviso-erro"}${souProf ? "" : ` ${css.recadoFixo}`}`} role="status">{msg.texto}</div>;
+
+  if (!souProf) return (
+    <Casca>
+      <div className={css.tela}>
+        <div className={`${css.barraPerfil} ${css.barraTitulo}`}>
+          <h1>Meu perfil</h1>
+          {perfil.is_admin && <Link href="/admin" className={css.barraLink}>{I.escudo} Admin</Link>}
+        </div>
+        {recado}
+
+        <section className={`${css.bloco} ${css.conta}`}>
+          <Avatar nome={perfil.nome} foto={perfil.foto_url} tamanho={72} />
+          <div>
+            <h2>{perfil.nome}</h2>
+            {perfil.torre && <p>Torre {perfil.torre}, apto {perfil.apto}</p>}
+            <button className={css.linkVerde} onClick={() => entrada.current?.click()}>{perfil.foto_url ? "Trocar foto" : "Adicionar foto"}</button>
+          </div>
+          <input ref={entrada} type="file" accept="image/*" hidden onChange={(e) => trocarFoto(e.target.files?.[0])} />
+        </section>
+
+        <section className={`${css.bloco} ${css.formulario}`}>
+          <h2>Seus dados</h2>
+          <div><label htmlFor="nome">Nome</label><input id="nome" autoComplete="name" value={nome} onChange={(e) => setNome(e.target.value)} /></div>
+          <div className={css.duplo}>
+            <div><label htmlFor="torre">Torre</label><input id="torre" value={torre} onChange={(e) => setTorre(e.target.value)} /></div>
+            <div><label htmlFor="apto">Apartamento</label><input id="apto" value={apto} onChange={(e) => setApto(e.target.value)} /></div>
+          </div>
+          <button className={css.botao} onClick={salvar}>Salvar</button>
+        </section>
+
+        <AtivarAvisos />
+        <ConvidarVizinhos setMsg={setMsg} />
+
+        <section className={`${css.bloco} ${css.pedir}`}>
+          <div><strong>Conhece um bom profissional?</strong>Manicure, diarista, confeiteira, eletricista… Mande o convite.</div>
+          <a className={css.botaoContorno} href={linkWhatsApp(textoIndicar())} target="_blank" rel="noopener noreferrer">Indicar</a>
+        </section>
+
+        {penalizacoes.length > 0 && (
+          <section className={css.bloco}>
+            <div className={css.titulo}><h2>Penalizações</h2></div>
+            <p className={`${css.semNada} ${css.alerta}`}>Você tem {plural(penalizacoes.length, "penalização", "penalizações")}. Muitas penalizações podem ocultar seu perfil.</p>
+            <ul className={css.linhas}>
+              {penalizacoes.map((p, i) => <li key={i}><p>{p.motivo}</p><p className={css.data}>{dataCurta(p.created_at)}</p></li>)}
+            </ul>
+          </section>
+        )}
+
+        <section className={css.bloco}><button className={css.sair} onClick={sair}>Sair da conta</button></section>
+      </div>
+    </Casca>
+  );
+
+  // Conta do profissional: ainda com o visual anterior
   return (
     <Casca>
-      <Topo titulo={souProf ? "Minha conta" : "Meu perfil"} direita={perfil.is_admin && <Link href="/admin" className="botao botao-secundario botao-pequeno" style={{ flex: "none" }}>{I.escudo} Admin</Link>} />
+      <Topo titulo="Minha conta" direita={perfil.is_admin && <Link href="/admin" className="botao botao-secundario botao-pequeno" style={{ flex: "none" }}>{I.escudo} Admin</Link>} />
 
       <div className="pilha" style={{ alignItems: "center" }}>
         <button onClick={() => entrada.current?.click()} style={{ border: "none", background: "none", cursor: "pointer", padding: 0 }} aria-label="Trocar foto">
@@ -67,24 +125,18 @@ function Conteudo() {
         </button>
         <span className="suave">Toque na foto para trocar</span>
         <input ref={entrada} type="file" accept="image/*" hidden onChange={(e) => trocarFoto(e.target.files?.[0])} />
-        {souProf && <Link href={`/p/${perfil.id}`}>Ver meu perfil como os clientes veem</Link>}
+        <Link href={`/p/${perfil.id}`}>Ver meu perfil como os clientes veem</Link>
       </div>
 
-      {msg && <div className={"aviso " + (msg.tipo === "ok" ? "aviso-ok" : "aviso-erro")}>{msg.texto}</div>}
+      {recado}
 
       <div className="cartao pilha">
         <div className="campo"><label>Nome</label><input value={nome} onChange={(e) => setNome(e.target.value)} /></div>
-        {!souProf && (
-          <div className="linha">
-            <div className="campo"><label>Torre</label><input value={torre} onChange={(e) => setTorre(e.target.value)} /></div>
-            <div className="campo"><label>Apartamento</label><input value={apto} onChange={(e) => setApto(e.target.value)} /></div>
-          </div>
-        )}
         <button className="botao" onClick={salvar}>Salvar</button>
       </div>
 
       <AtivarAvisos />
-      {souProf ? <PerfilProfissional setMsg={setMsg} /> : <ConvidarVizinhos setMsg={setMsg} />}
+      <PerfilProfissional setMsg={setMsg} />
       <IndicarProfissional />
 
       {penalizacoes.length > 0 && (
@@ -323,23 +375,24 @@ function ConvidarVizinhos({ setMsg }: { setMsg: (m: Msg) => void }) {
   if (!convite) return null;
   const texto = `Oi! Estou usando o Cerquita, o app de serviços do nosso condomínio (${convite.condominio}): manicure, cabeleireiro, reparos, bolos… com profissionais avaliados pelos vizinhos. Cadastre-se em ${urlAbsoluta("/cadastro")} com o código ${convite.codigo}.`;
   return (
-    <div className="cartao pilha">
+    <section className={`${css.bloco} ${css.formulario}`}>
       <h2>Convide seus vizinhos</h2>
-      <span className="suave">Quanto mais vizinhos, mais avaliações e mais profissionais querendo atender o condomínio.</span>
-      <div className="codigo-destaque"><span>Código do condomínio</span><strong>{convite.codigo}</strong></div>
-      <div className="acoes">
-        <a className="botao botao-verde" href={linkWhatsApp(texto)} target="_blank" rel="noopener noreferrer">WhatsApp</a>
-        <button className="botao botao-secundario" onClick={async () => {
+      <p>Quanto mais vizinhos, mais avaliações e mais profissionais querendo atender o condomínio.</p>
+      <div className={css.codigo}><span>Código do condomínio</span><strong>{convite.codigo}</strong></div>
+      <div className={css.acoes}>
+        <a className={css.botao} href={linkWhatsApp(texto)} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        <button className={css.botaoContorno} onClick={async () => {
           if ((await compartilhar({ titulo: "Cerquita", texto })) === "copiado") setMsg({ tipo: "ok", texto: "Convite copiado." });
         }}>Compartilhar</button>
       </div>
-    </div>
+    </section>
   );
 }
 
-/** Todos: indicar um profissional de confiança para entrar no Cerquita */
+/** Convite para um profissional de confiança entrar no Cerquita */
+const textoIndicar = () => `Oi! Os moradores do meu condomínio contratam serviços pelo Cerquita. Você pode se cadastrar como profissional (2 meses grátis) e receber clientes pertinho: ${typeof window !== "undefined" ? urlAbsoluta("/cadastro") : ""}`;
+
 function IndicarProfissional() {
-  const texto = `Oi! Os moradores do meu condomínio contratam serviços pelo Cerquita. Você pode se cadastrar como profissional (2 meses grátis) e receber clientes pertinho: ${typeof window !== "undefined" ? urlAbsoluta("/cadastro") : ""}`;
   return (
     <div className="cartao chamada chamada-petroleo" style={{ padding: 14 }}>
       <span className="chamada-icone">🤝</span>
@@ -347,7 +400,7 @@ function IndicarProfissional() {
         <strong>Conhece um bom profissional?</strong>
         <span className="suave">Manicure, diarista, confeiteira, eletricista… Mande o convite.</span>
       </div>
-      <a className="botao botao-secundario botao-pequeno" style={{ flex: "none" }} href={linkWhatsApp(texto)} target="_blank" rel="noopener noreferrer">Indicar</a>
+      <a className="botao botao-secundario botao-pequeno" style={{ flex: "none" }} href={linkWhatsApp(textoIndicar())} target="_blank" rel="noopener noreferrer">Indicar</a>
     </div>
   );
 }
