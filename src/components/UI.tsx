@@ -17,6 +17,7 @@ export const I = {
   coracao: <svg {...svg}><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>,
   coracaoCheio: <svg {...svg} fill="currentColor"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>,
   escudo: <svg {...svg}><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" /></svg>,
+  enviar: <svg {...svg}><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" /></svg>,
   mais: <svg {...svg}><path d="M12 5v14M5 12h14" /></svg>,
 };
 

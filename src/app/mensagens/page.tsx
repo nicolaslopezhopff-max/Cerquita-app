@@ -5,7 +5,8 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Guarda } from "@/components/Guarda";
-import { Avatar, Carregando, Casca, Topo, Vazio } from "@/components/UI";
+import { Avatar, Carregando, Casca } from "@/components/UI";
+import css from "@/components/Telas.module.css";
 import { hora, quando } from "@/lib/formatos";
 
 type Msg = { texto: string; created_at: string; autor_id: string; lida_em: string | null };
@@ -36,33 +37,37 @@ function Conteudo() {
   const souProf = perfil?.tipo === "profissional";
   return (
     <Casca>
-      <Topo titulo="Mensagens" />
-      {conversas === null ? <Carregando /> : conversas.length === 0 ? (
-        <Vazio titulo="Nenhuma conversa ainda" texto={souProf ? "Quando um morador te escrever, a conversa aparece aqui." : "Abra o perfil de um profissional e toque em “Enviar mensagem”."} />
-      ) : (
-        <div className="lista">
-          {conversas.map((c) => {
-            const outro = souProf ? c.vizinho : c.prof?.perfil;
-            const ultima = c.mensagens[0];
-            const naoLidas = c.mensagens.filter((m) => m.autor_id !== perfil?.id && !m.lida_em).length;
-            return (
-              <Link key={c.id} href={`/mensagens/${c.id}`} className="item">
-                <Avatar nome={outro?.nome} foto={outro?.foto_url} />
-                <div className="item-corpo">
-                  <span className="item-titulo cortar">{outro?.nome ?? "Morador"}{souProf && c.vizinho?.torre && <span className="suave" style={{ fontWeight: 500 }}> · T{c.vizinho.torre} {c.vizinho.apto}</span>}</span>
-                  <span className={"cortar " + (naoLidas ? "" : "suave")} style={naoLidas ? { fontWeight: 700 } : undefined}>
-                    {ultima ? (ultima.autor_id === perfil?.id ? "Você: " : "") + ultima.texto : "Sem mensagens"}
-                  </span>
-                </div>
-                <div className="centro" style={{ flex: "none" }}>
-                  {ultima && <span className="suave" style={{ fontSize: 12 }}>{quando(ultima.created_at) === "Hoje" ? hora(ultima.created_at) : quando(ultima.created_at)}</span>}
-                  {naoLidas > 0 && <div><span className="etiqueta terracota">{naoLidas}</span></div>}
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      )}
+      <div className={css.tela}>
+        <div className={`${css.barraPerfil} ${css.barraTitulo}`}><h1>Mensagens</h1></div>
+        {conversas === null ? <Carregando /> : conversas.length === 0 ? (
+          <section className={`${css.bloco} ${css.vazio}`}>
+            <strong>Nenhuma conversa ainda</strong>
+            <p>{souProf ? "Quando um morador te escrever, a conversa aparece aqui." : "Abra o perfil de um profissional e toque em “Enviar mensagem”."}</p>
+          </section>
+        ) : (
+          <ul className={`${css.bloco} ${css.conversas}`}>
+            {conversas.map((c) => {
+              const outro = souProf ? c.vizinho : c.prof?.perfil;
+              const ultima = c.mensagens[0];
+              const naoLidas = c.mensagens.filter((m) => m.autor_id !== perfil?.id && !m.lida_em).length;
+              return (
+                <li key={c.id}>
+                  <Link href={`/mensagens/${c.id}`}>
+                    <Avatar nome={outro?.nome} foto={outro?.foto_url} tamanho={52} />
+                    <div className={`${css.conversa} ${naoLidas ? css.naoLida : ""}`}>
+                      <strong>{outro?.nome ?? "Morador"}</strong>
+                      {ultima ? <time dateTime={ultima.created_at}>{quando(ultima.created_at) === "Hoje" ? hora(ultima.created_at) : quando(ultima.created_at)}</time> : <span />}
+                      {souProf && c.vizinho?.torre && <span className={css.casa}>Torre {c.vizinho.torre}, apto {c.vizinho.apto}</span>}
+                      <p>{ultima ? (ultima.autor_id === perfil?.id ? "Você: " : "") + ultima.texto : "Sem mensagens"}</p>
+                      {naoLidas > 0 && <span className={css.contador} aria-label={naoLidas === 1 ? "1 não lida" : `${naoLidas} não lidas`}>{naoLidas}</span>}
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
     </Casca>
   );
 }

@@ -1,13 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase, mensagemErro } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Guarda } from "@/components/Guarda";
-import { Avatar, Carregando } from "@/components/UI";
+import { Avatar, Carregando, I } from "@/components/UI";
 import { IconeVoltar } from "@/components/Icones";
+import css from "@/components/Telas.module.css";
 import { hora, quando } from "@/lib/formatos";
 
 type Msg = { id: string; texto: string; created_at: string; autor_id: string; lida_em: string | null };
@@ -66,42 +67,48 @@ function Conteudo() {
     carregar();
   }
 
-  if (conversa === undefined) return <div className="tela"><Carregando /></div>;
-  if (conversa === null) return <div className="tela"><p>Conversa não encontrada.</p></div>;
+  const voltar = <button onClick={() => router.push("/mensagens")} aria-label="Voltar"><IconeVoltar tamanho={26} /></button>;
+  if (!conversa) return (
+    <div className={`${css.tela} ${css.chat}`}>
+      <div className={`${css.barraPerfil} ${css.chatBarra}`}>{voltar}</div>
+      {conversa === undefined ? <Carregando /> : <section className={`${css.bloco} ${css.vazio}`}><strong>Conversa não encontrada</strong></section>}
+    </div>
+  );
 
   const souProf = perfil?.tipo === "profissional";
   const outro = souProf ? conversa.vizinho : conversa.prof?.perfil;
 
   return (
-    <div className="chat">
-      <div className="chat-topo">
-        <button className="voltar" style={{ width: 36, height: 36, border: "none", background: "none", cursor: "pointer" }} onClick={() => router.push("/mensagens")} aria-label="Voltar"><IconeVoltar /></button>
+    <div className={`${css.tela} ${css.chat}`}>
+      <div className={`${css.barraPerfil} ${css.chatBarra}`}>
+        {voltar}
         <Avatar nome={outro?.nome} foto={outro?.foto_url} tamanho={40} />
-        <div className="item-corpo">
-          {souProf ? <strong>{outro?.nome}</strong> : <Link href={`/p/${conversa.profissional_id}`} style={{ color: "var(--texto)" }}>{outro?.nome}</Link>}
-          {souProf && conversa.vizinho?.torre && <span className="suave">Torre {conversa.vizinho.torre} · Apto {conversa.vizinho.apto}</span>}
+        <div>
+          {souProf ? <strong className={css.chatNome}>{outro?.nome}</strong> : <Link href={`/p/${conversa.profissional_id}`} className={css.chatNome}>{outro?.nome}</Link>}
+          {souProf && conversa.vizinho?.torre && <small>Torre {conversa.vizinho.torre}, apto {conversa.vizinho.apto}</small>}
         </div>
       </div>
-      <div className="chat-msgs">
-        {msgs.length === 0 && <p className="suave centro" style={{ marginTop: 40 }}>Escreva a primeira mensagem. Combine tudo por aqui, sem precisar passar seu número.</p>}
+      <div className={css.chatMsgs}>
+        {msgs.length === 0 && <p className={css.chatVazio}>Escreva a primeira mensagem. Combine tudo por aqui, sem precisar passar seu número.</p>}
         {msgs.map((m, i) => {
           const novoDia = i === 0 || quando(msgs[i - 1].created_at) !== quando(m.created_at);
+          const minha = m.autor_id === perfil?.id;
           return (
-            <div key={m.id} style={{ display: "contents" }}>
-              {novoDia && <p className="suave centro" style={{ fontSize: 12, margin: "8px 0" }}>{quando(m.created_at)}</p>}
-              <div className={"balao" + (m.autor_id === perfil?.id ? " meu" : "")}>
+            <Fragment key={m.id}>
+              {novoDia && <p className={css.chatDia}>{quando(m.created_at)}</p>}
+              <div className={`${css.balao} ${minha ? css.meu : ""}`}>
                 {m.texto}
-                <small>{hora(m.created_at)}{m.autor_id === perfil?.id && m.lida_em ? " · lida" : ""}</small>
+                <small>{hora(m.created_at)}{minha && m.lida_em ? ", lida" : ""}</small>
               </div>
-            </div>
+            </Fragment>
           );
         })}
         <div ref={fim} />
       </div>
-      {erro && <div className="aviso aviso-erro" style={{ margin: "0 12px" }}>{erro}</div>}
-      <form className="chat-envio" onSubmit={enviar}>
-        <input placeholder="Mensagem" value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={4000} />
-        <button className="botao" disabled={!texto.trim()}>Enviar</button>
+      {erro && <div className={`aviso aviso-erro ${css.chatErro}`} role="alert">{erro}</div>}
+      <form className={css.chatEnvio} onSubmit={enviar}>
+        <input placeholder="Mensagem" aria-label="Mensagem" value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={4000} />
+        <button className={css.botao} disabled={!texto.trim()} aria-label="Enviar">{I.enviar}</button>
       </form>
     </div>
   );
