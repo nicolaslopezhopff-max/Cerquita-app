@@ -12,7 +12,7 @@ import type { Categoria, ProfissionalLista } from "@/lib/tipos";
 import { pontuar } from "@/lib/busca";
 import { plural, useEstatisticas } from "@/lib/estatisticas";
 import { estilo } from "@/components/Categorias";
-import css from "./Busca.module.css";
+import css from "@/components/Telas.module.css";
 
 const CATEGORIAS_VISIVEIS = 8;
 
@@ -109,7 +109,7 @@ export function Busca() {
   const linkOrcamento = `/orcamentos/novo${slugFiltro ? `?categoria=${slugFiltro}` : ""}`;
 
   return (
-    <div className={css.inicio}>
+    <div className={css.tela}>
       <header className={css.cabecalho}>
         <div className={css.barra}>
           <div className={css.marca}><IconeMarca tamanho={26} /> Cerquita</div>
@@ -131,7 +131,7 @@ export function Busca() {
             <strong>Hora de repetir {r.servico}?</strong>
             <span className="suave">Faz {r.dias} dias desde a última com {r.prof.split(" ")[0]}.</span>
           </div>
-          <Link href={`/reservar/${r.servicoId}`} className={css.pedirBotao}>Reservar</Link>
+          <Link href={`/reservar/${r.servicoId}`} className={css.botao}>Reservar</Link>
         </div>
       ))}
 
@@ -173,7 +173,7 @@ export function Busca() {
             <div className={css.vazio}>
               <strong>{texto.trim() ? "Nenhum profissional encontrado" : "Ninguém nesta categoria ainda"}</strong>
               <p>Descreva o que você precisa e os profissionais que atendem o condomínio mandam propostas.</p>
-              <Link href={linkOrcamento} className={css.pedirBotao}>Pedir orçamento</Link>
+              <Link href={linkOrcamento} className={css.botao}>Pedir orçamento</Link>
             </div>
           )
         ) : (
@@ -211,7 +211,7 @@ export function Busca() {
       {profs !== null && visiveis.length > 0 && (
         <section className={`${css.bloco} ${css.pedir}`}>
           <p><strong>Não achou o que precisa?</strong>Descreva o serviço e receba propostas.</p>
-          <Link href={linkOrcamento} className={css.pedirBotao}>Pedir orçamento</Link>
+          <Link href={linkOrcamento} className={css.botao}>Pedir orçamento</Link>
         </section>
       )}
     </div>

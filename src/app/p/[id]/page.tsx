@@ -6,14 +6,19 @@ import Link from "next/link";
 import { supabase, mensagemErro } from "@/lib/supabase";
 import { abrirConversa } from "@/lib/conversa";
 import { compartilhar, linkWhatsApp, urlAbsoluta } from "@/lib/compartilhar";
-import { useEstatisticas } from "@/lib/estatisticas";
+import { plural, tempoResposta, useEstatisticas } from "@/lib/estatisticas";
 import { useAuth } from "@/components/Auth";
 import { Guarda } from "@/components/Guarda";
-import { Avatar, Carregando, Casca, Estrelas, Folha, I, Topo, Vazio } from "@/components/UI";
-import { ProvaSocial, Selos } from "@/components/Selos";
+import { Carregando, Casca, Folha, I } from "@/components/UI";
+import { IconeVoltar } from "@/components/Icones";
 import { dataCurta, dinheiro, duracao } from "@/lib/formatos";
 import type { Produto, Servico } from "@/lib/tipos";
-import { EtiquetaCategoria } from "@/components/Categorias";
+import { estilo } from "@/components/Categorias";
+import css from "@/components/Telas.module.css";
+
+const pagamento = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10.5h18" /></svg>
+);
 
 type Detalhe = {
   id: string; bio: string | null; nota_media: number; n_avaliacoes: number;
@@ -96,120 +101,164 @@ function Conteudo() {
 
   const textoCartao = () => `Agende comigo pelo Cerquita: ${prof?.categoria?.nome ?? "serviços"} com avaliações dos vizinhos.`;
 
-  if (prof === undefined) return <Casca><Carregando /></Casca>;
-  if (prof === null) return <Casca><Topo titulo="Profissional" voltar /><Vazio titulo="Profissional não encontrado" /></Casca>;
+  const barra = (
+    <div className={css.barraPerfil}>
+      <button aria-label="Voltar" onClick={() => router.back()}><IconeVoltar tamanho={26} /></button>
+      {vizinho && prof && (
+        <button aria-label="Favorito" aria-pressed={favorito} onClick={alternarFavorito}>{favorito ? I.coracaoCheio : I.coracao}</button>
+      )}
+    </div>
+  );
+
+  if (prof === undefined) return <Casca><div className={css.tela}>{barra}<Carregando /></div></Casca>;
+  if (prof === null) return (
+    <Casca>
+      <div className={css.tela}>
+        {barra}
+        <section className={`${css.bloco} ${css.vazio}`}><strong>Profissional não encontrado</strong><p>Este perfil não está mais disponível.</p></section>
+      </div>
+    </Casca>
+  );
+
+  const foto = prof.perfil.foto_url;
+  const tempo = tempoResposta(est?.resposta_min);
 
   return (
     <Casca>
-      <Topo titulo="" voltar direita={vizinho && (
-        <button className="voltar" aria-label="Favorito" onClick={alternarFavorito} style={{ color: "var(--terracota)" }}>
-          {favorito ? I.coracaoCheio : I.coracao}
-        </button>
-      )} />
+      <div className={css.tela}>
+        {barra}
+        {erro && <div className={`aviso aviso-erro ${css.mensagem}`} role="alert">{erro}</div>}
+        {aviso && <div className={`aviso aviso-ok ${css.mensagem}`} role="status">{aviso}</div>}
 
-      <div className="pilha pilha-centro">
-        <Avatar nome={prof.perfil.nome} foto={prof.perfil.foto_url} tamanho={104} />
-        <h1>{prof.perfil.nome}</h1>
-        <div className="linha" style={{ justifyContent: "center", gap: 8 }}>
-          {prof.categoria && <span style={{ flex: "none" }}><EtiquetaCategoria slug={prof.categoria.slug} nome={prof.categoria.nome} /></span>}
-          <span style={{ flex: "none" }}><Estrelas nota={prof.nota_media} total={prof.n_avaliacoes} /></span>
-        </div>
-        <Selos est={est} confirmacaoAutomatica={prof.confirmacao_automatica} experiencia={prof.experiencia_anos} />
-        <ProvaSocial est={est} />
-        {prof.bio && <p style={{ whiteSpace: "pre-wrap" }}>{prof.bio}</p>}
-        {prof.formas_pagamento?.length > 0 && <span className="suave">Aceita: {prof.formas_pagamento.join(", ")}</span>}
-      </div>
-
-      {erro && <div className="aviso aviso-erro">{erro}</div>}
-      {aviso && <div className="aviso aviso-ok">{aviso}</div>}
-      {vizinho && <button className="botao botao-secundario" onClick={conversar}>{I.chat} Enviar mensagem</button>}
-      {souEu && (
-        <div className="cartao pilha">
-          <strong>Este é o seu perfil, como os moradores veem</strong>
-          <span className="suave">Mande o seu cartão para clientes antigos: eles reservam pelo Cerquita e deixam avaliação.</span>
-          <div className="acoes">
-            <a className="botao botao-verde" href={linkWhatsApp(`${textoCartao()} ${urlAbsoluta(`/c/${id}`)}`)} target="_blank" rel="noopener noreferrer">WhatsApp</a>
-            <button className="botao botao-secundario" onClick={async () => {
-              const r = await compartilhar({ titulo: prof.perfil.nome, texto: textoCartao(), url: urlAbsoluta(`/c/${id}`) });
-              if (r === "copiado") setAviso("Link do cartão copiado.");
-            }}>Compartilhar cartão</button>
-          </div>
-        </div>
-      )}
-
-      {fotos.length > 0 && (
-        <div className="rolagem-h">
-          {fotos.map((f) => <div key={f} style={{ flex: "none", width: 140, height: 140, borderRadius: 12, background: `center/cover url(${f})` }} />)}
-        </div>
-      )}
-
-      {servicos.length > 0 && (
-        <div className="secao">
-          <span className="secao-titulo">Serviços</span>
-          <div className="lista">
-            {servicos.map((s) => (
-              <div key={s.id} className="item" style={{ cursor: "default" }}>
-                <div className="item-corpo">
-                  <span className="item-titulo">{s.nome}</span>
-                  {s.descricao && <span className="suave">{s.descricao}</span>}
-                  <span className="suave">{duracao(s.duracao_min)} · <span className="preco">{dinheiro(s.preco)}</span></span>
-                </div>
-                {vizinho && <Link href={`/reservar/${s.id}`} className="botao botao-pequeno" style={{ flex: "none" }}>Reservar</Link>}
+        <section className={`${css.bloco} ${css.resumo}`}>
+          <div className={css.identidade}>
+            <div className={css.foto} style={foto ? { backgroundImage: `url(${foto})` } : undefined}>{!foto && estilo(prof.categoria?.slug).icone}</div>
+            <div>
+              <h1>{prof.perfil.nome}</h1>
+              {prof.categoria && <div className={css.categoria}>{prof.categoria.nome}</div>}
+              <div className={css.nota}>
+                {prof.n_avaliacoes
+                  ? <span>★ {Number(prof.nota_media).toFixed(1).replace(".", ",")} <small>({plural(prof.n_avaliacoes, "avaliação", "avaliações")})</small></span>
+                  : <small>Novo no Cerquita</small>}
+                {est?.destaque && <strong>Destaque</strong>}
               </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {produtos.length > 0 && (
-        <div className="secao">
-          <span className="secao-titulo">Encomendas</span>
-          <div className="lista">
-            {produtos.map((p) => (
-              <div key={p.id} className="item" style={{ cursor: "default" }}>
-                <div className="item-corpo">
-                  <span className="item-titulo">{p.nome}</span>
-                  {p.descricao && <span className="suave">{p.descricao}</span>}
-                  <span className="suave">A partir de <span className="preco">{dinheiro(p.preco_base)}</span> · pedir com {p.antecedencia_dias} dia(s) de antecedência</span>
-                </div>
-                {vizinho && <Link href={`/encomendar/${p.id}`} className="botao botao-pequeno" style={{ flex: "none" }}>Encomendar</Link>}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {servicos.length === 0 && produtos.length === 0 && <Vazio titulo="Ainda sem serviços cadastrados" />}
-      {vizinho && prof.categoria && (
-        <Link href={`/orcamentos/novo?categoria=${prof.categoria.slug}`} className="botao botao-texto" style={{ alignSelf: "center" }}>
-          Precisa de algo diferente? Peça um orçamento
-        </Link>
-      )}
-
-      <div className="secao">
-        <span className="secao-titulo">Avaliações</span>
-        {avaliacoes.length === 0 ? <p className="suave">Ainda não há avaliações.</p> : avaliacoes.map((a) => (
-          <div key={a.id} className="cartao pilha" style={{ gap: 6, padding: 14 }}>
-            <div className="linha" style={{ justifyContent: "space-between" }}>
-              <strong style={{ flex: "none" }}>{a.autor}</strong>
-              <span className="estrelas" style={{ flex: "none" }}>{"★".repeat(a.nota)}{"☆".repeat(5 - a.nota)}</span>
             </div>
-            {a.comentario && <p>{a.comentario}</p>}
-            <span className="suave" style={{ fontSize: 12 }}>{dataCurta(a.created_at)}</span>
-            {a.resposta && (
-              <div style={{ borderLeft: "3px solid var(--petroleo)", paddingLeft: 10 }}>
-                <span className="suave" style={{ fontSize: 12, fontWeight: 700 }}>Resposta de {prof.perfil.nome.split(" ")[0]}</span>
-                <p style={{ fontSize: 15 }}>{a.resposta}</p>
-              </div>
-            )}
-            {souEu && !a.resposta && (
-              <button className="link-pequeno" onClick={() => setResposta({ a, texto: "" })}>Responder publicamente</button>
-            )}
           </div>
-        ))}
-      </div>
+          {prof.bio && <p className={css.bio}>{prof.bio}</p>}
+          <ul className={css.fatos}>
+            {!!est?.vizinhos_do_condominio && (
+              <li>{I.pessoa}<span>{plural(est.vizinhos_do_condominio, "vizinho daqui já contratou", "vizinhos daqui já contrataram")}{est.clientes_que_voltaram > 0 && ` e ${plural(est.clientes_que_voltaram, "cliente voltou", "clientes voltaram")}`}</span></li>
+            )}
+            {!!prof.experiencia_anos && <li>{I.escudo}<span>{plural(prof.experiencia_anos, "ano", "anos")} de experiência</span></li>}
+            {prof.confirmacao_automatica && <li>{I.calendario}<span>Confirma a reserva na hora</span></li>}
+            {tempo && <li>{I.relogio}<span>{tempo}</span></li>}
+            {prof.formas_pagamento?.length > 0 && <li>{pagamento}<span>Aceita {prof.formas_pagamento.join(", ")}</span></li>}
+          </ul>
+          {vizinho && <button className={css.botaoContorno} onClick={conversar}>{I.chat} Enviar mensagem</button>}
+        </section>
 
-      {vizinho && <button className="botao botao-texto" style={{ alignSelf: "center", color: "var(--texto-suave)" }} onClick={() => setDenuncia(true)}>Denunciar este perfil</button>}
+        {souEu && (
+          <section className={`${css.bloco} ${css.resumo}`}>
+            <div>
+              <strong>Este é o seu perfil, como os moradores veem</strong>
+              <p className={css.categoria}>Mande o seu cartão para clientes antigos: eles reservam pelo Cerquita e deixam avaliação.</p>
+            </div>
+            <div className={css.acoes}>
+              <a className={css.botao} href={linkWhatsApp(`${textoCartao()} ${urlAbsoluta(`/c/${id}`)}`)} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+              <button className={css.botaoContorno} onClick={async () => {
+                const r = await compartilhar({ titulo: prof.perfil.nome, texto: textoCartao(), url: urlAbsoluta(`/c/${id}`) });
+                if (r === "copiado") setAviso("Link do cartão copiado.");
+              }}>Compartilhar cartão</button>
+            </div>
+          </section>
+        )}
+
+        {fotos.length > 0 && (
+          <section className={css.bloco}>
+            <div className={css.titulo}><h2>Fotos</h2></div>
+            <div className={css.galeria}>
+              {fotos.map((f) => <div key={f} style={{ backgroundImage: `url(${f})` }} />)}
+            </div>
+          </section>
+        )}
+
+        {servicos.length > 0 && (
+          <section className={css.bloco}>
+            <div className={css.titulo}><h2>Serviços</h2></div>
+            <ul className={css.linhas}>
+              {servicos.map((s) => (
+                <li key={s.id}>
+                  <div>
+                    <h3>{s.nome}</h3>
+                    {s.descricao && <p>{s.descricao}</p>}
+                    <p><strong>{dinheiro(s.preco)}</strong>, {duracao(s.duracao_min)}</p>
+                  </div>
+                  {vizinho && <Link href={`/reservar/${s.id}`} className={css.reservar} aria-label={`Reservar ${s.nome}`}>Reservar</Link>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {produtos.length > 0 && (
+          <section className={css.bloco}>
+            <div className={css.titulo}><h2>Encomendas</h2></div>
+            <ul className={css.linhas}>
+              {produtos.map((p) => (
+                <li key={p.id}>
+                  <div>
+                    <h3>{p.nome}</h3>
+                    {p.descricao && <p>{p.descricao}</p>}
+                    <p>A partir de <strong>{dinheiro(p.preco_base)}</strong></p>
+                    {p.antecedencia_dias > 0 && <p>Peça com {plural(p.antecedencia_dias, "dia", "dias")} de antecedência</p>}
+                  </div>
+                  {vizinho && <Link href={`/encomendar/${p.id}`} className={css.reservar} aria-label={`Encomendar ${p.nome}`}>Encomendar</Link>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {servicos.length === 0 && produtos.length === 0 && (
+          <section className={`${css.bloco} ${css.vazio}`}><strong>Ainda sem serviços cadastrados</strong></section>
+        )}
+
+        {vizinho && prof.categoria && (
+          <section className={`${css.bloco} ${css.pedir}`}>
+            <p><strong>Precisa de algo diferente?</strong>Descreva o serviço e receba propostas.</p>
+            <Link href={`/orcamentos/novo?categoria=${prof.categoria.slug}`} className={css.botao}>Pedir orçamento</Link>
+          </section>
+        )}
+
+        <section className={css.bloco}>
+          <div className={css.titulo}><h2>Avaliações</h2></div>
+          {avaliacoes.length === 0 ? <p className={css.semNada}>Ainda não há avaliações.</p> : (
+            <ul className={css.linhas}>
+              {avaliacoes.map((a) => (
+                <li key={a.id} className={css.avaliacao}>
+                  <header>
+                    <strong>{a.autor}</strong>
+                    <span role="img" aria-label={`Nota ${a.nota} de 5`}>{"★".repeat(a.nota)}{"☆".repeat(5 - a.nota)}</span>
+                  </header>
+                  {a.comentario && <p className={css.comentario}>{a.comentario}</p>}
+                  <p>{dataCurta(a.created_at)}</p>
+                  {a.resposta && (
+                    <div className={css.resposta}>
+                      <strong>Resposta de {prof.perfil.nome.split(" ")[0]}</strong>
+                      <p>{a.resposta}</p>
+                    </div>
+                  )}
+                  {souEu && !a.resposta && (
+                    <button className={css.linkVerde} onClick={() => setResposta({ a, texto: "" })}>Responder publicamente</button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {vizinho && <button className={css.denunciar} onClick={() => setDenuncia(true)}>Denunciar este perfil</button>}
+      </div>
 
       <Folha aberta={denuncia} aoFechar={() => setDenuncia(false)}>
         <h2>Denunciar</h2>
