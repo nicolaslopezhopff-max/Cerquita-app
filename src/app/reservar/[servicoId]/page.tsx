@@ -5,7 +5,9 @@ import { useParams, useRouter } from "next/navigation";
 import { supabase, mensagemErro } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Guarda } from "@/components/Guarda";
-import { Avatar, Carregando, Casca, Topo, Vazio } from "@/components/UI";
+import { Avatar, Carregando, Casca, I } from "@/components/UI";
+import { IconeVoltar } from "@/components/Icones";
+import css from "@/components/Telas.module.css";
 import { dataCurta, dataSP, diaLongo, diaSemana, dinheiro, duracao, hora, instante, somarDias } from "@/lib/formatos";
 import { horariosLivres, type Ocupado } from "@/lib/horarios";
 import type { Disponibilidade, Servico } from "@/lib/tipos";
@@ -135,119 +137,148 @@ function Conteudo() {
     router.replace(`/reservas?${q}`);
   }
 
-  if (info === undefined) return <Casca><Carregando /></Casca>;
-  if (info === null) return <Casca><Topo titulo="Reservar" voltar /><Vazio titulo="Serviço não encontrado" /></Casca>;
+  const barra = (
+    <div className={css.barraPerfil}>
+      <button aria-label="Voltar" onClick={() => router.back()}><IconeVoltar tamanho={26} /></button>
+      <h1>{remarcar ? "Remarcar" : "Reservar"}</h1>
+    </div>
+  );
+
+  if (info === undefined) return <Casca semNav><div className={css.tela}>{barra}<Carregando /></div></Casca>;
+  if (info === null) return (
+    <Casca>
+      <div className={css.tela}>
+        {barra}
+        <section className={`${css.bloco} ${css.vazio}`}><strong>Serviço não encontrado</strong></section>
+      </div>
+    </Casca>
+  );
 
   return (
     <Casca semNav>
-      <Topo titulo={remarcar ? "Remarcar" : "Reservar"} voltar />
-      <div className="item" style={{ cursor: "default" }}>
-        <Avatar nome={info.prof.perfil.nome} foto={info.prof.perfil.foto_url} />
-        <div className="item-corpo">
-          <span className="item-titulo">{info.nome}</span>
-          <span className="suave">com {info.prof.perfil.nome} · {duracao(info.duracao_min)}</span>
-        </div>
-        <span className="preco">{dinheiro(info.preco)}</span>
-      </div>
-      {info.prof.confirmacao_automatica && (
-        <div className="aviso aviso-ok">⚡ <strong>Confirmação na hora:</strong> ao escolher o horário, a reserva já fica confirmada.</div>
-      )}
+      <div className={`${css.tela} ${css.comRodape}`}>
+        {barra}
 
-      {ocupados === null ? <Carregando /> : disp.length === 0 ? (
-        <Vazio titulo="Este profissional ainda não definiu horários" texto="Mande uma mensagem e combinem um horário." />
-      ) : (
-        <>
-          <div className="secao">
-            <span className="secao-titulo">Dia</span>
-            <div className="rolagem-h">
-              {dias.map((d) => {
-                const dt = instante(d, "12:00");
-                const trabalha = atende(d);
-                const cheio = trabalha && livresPorDia[d].length === 0;
-                return (
-                  <button key={d} className={"dia" + (d === diaAtual ? " ativo" : "") + (cheio ? " lotado" : "")} disabled={!trabalha}
-                    onClick={() => { setDia(d); setEscolhido(null); setEspera(null); }} aria-label={cheio ? "Dia lotado" : undefined}>
-                    <small>{dt.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "short" }).replace(".", "")}</small>
-                    <strong>{dt.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "numeric" })}</strong>
-                    <small>{cheio ? "lotado" : dt.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", month: "short" }).replace(".", "")}</small>
-                  </button>
-                );
-              })}
+        <section className={`${css.bloco} ${css.resumo}`}>
+          <div className={css.pedido}>
+            <Avatar nome={info.prof.perfil.nome} foto={info.prof.perfil.foto_url} tamanho={56} />
+            <div>
+              <h2>{info.nome}</h2>
+              <p>com {info.prof.perfil.nome}, {duracao(info.duracao_min)}</p>
             </div>
+            <div className={css.preco}><strong>{dinheiro(info.preco)}</strong></div>
           </div>
-
-          {diaAtual && lotado && (
-            <div className="cartao pilha">
-              <strong>{maiuscula(diaLongo(instante(diaAtual, "12:00")))} está lotado</strong>
-              <span className="suave">Quando alguém cancela, quem está na lista de espera é avisado na hora.</span>
-              {espera?.dia === diaAtual
-                ? <div className={"aviso " + (espera.ok ? "aviso-ok" : "aviso-erro")}>{espera.texto}</div>
-                : <button className="botao botao-secundario" onClick={() => entrarNaEspera(diaAtual)}>Avise-me se abrir um horário</button>}
-            </div>
+          {info.prof.confirmacao_automatica && (
+            <ul className={css.fatos}><li>{I.calendario}<span>A reserva é confirmada na hora</span></li></ul>
           )}
+        </section>
 
-          {!diaAtual && <Vazio titulo="Sem horários livres nas próximas 3 semanas" texto="Escolha um dia lotado acima para entrar na lista de espera, ou mande uma mensagem para o profissional." />}
-
-          {diaAtual && !lotado && (
-            <div className="secao">
-              <span className="secao-titulo">Horário · {diaLongo(instante(diaAtual, "12:00"))}</span>
-              <div className="horarios">
-                {livresPorDia[diaAtual].map((t) => (
-                  <button key={t.getTime()} className={"horario" + (escolhido?.getTime() === t.getTime() ? " ativo" : "")} onClick={() => setEscolhido(t)}>
-                    {hora(t)}
-                  </button>
-                ))}
+        {ocupados === null ? <Carregando /> : disp.length === 0 ? (
+          <section className={`${css.bloco} ${css.vazio}`}>
+            <strong>Este profissional ainda não definiu horários</strong>
+            <p>Mande uma mensagem e combinem um horário.</p>
+          </section>
+        ) : (
+          <>
+            <section className={css.bloco}>
+              <div className={css.titulo}><h2>Dia</h2></div>
+              <div className={css.dias}>
+                {dias.map((d) => {
+                  const dt = instante(d, "12:00");
+                  const trabalha = atende(d);
+                  const cheio = trabalha && livresPorDia[d].length === 0;
+                  return (
+                    <button key={d} className={cheio ? css.lotado : undefined} aria-pressed={d === diaAtual} disabled={!trabalha}
+                      onClick={() => { setDia(d); setEscolhido(null); setEspera(null); }} aria-label={diaLongo(dt) + (cheio ? ", lotado" : "")}>
+                      <small>{dt.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "short" }).replace(".", "")}</small>
+                      <strong>{dt.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "numeric" })}</strong>
+                      <small>{cheio ? "lotado" : dt.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", month: "short" }).replace(".", "")}</small>
+                    </button>
+                  );
+                })}
               </div>
-            </div>
-          )}
+            </section>
 
-          {!remarcar && escolhido && (
-            <div className="linha" style={{ alignItems: "flex-start" }}>
-              <div className="campo">
-                <label htmlFor="repetir">Repetir</label>
-                <select id="repetir" value={intervalo} onChange={(e) => setIntervalo(Number(e.target.value))}>
-                  <option value={0}>Não repetir</option>
-                  <option value={7}>Toda semana</option>
-                  <option value={14}>A cada 2 semanas</option>
-                  <option value={28}>A cada 4 semanas</option>
-                </select>
-              </div>
-              {intervalo > 0 && (
-                <div className="campo">
-                  <label htmlFor="vezes">Quantas vezes</label>
-                  <select id="vezes" value={vezes} onChange={(e) => setVezes(Number(e.target.value))}>
-                    {REPETICOES.map((n) => <option key={n} value={n}>{n} vezes</option>)}
-                  </select>
+            {diaAtual && lotado && (
+              <section className={`${css.bloco} ${css.vazio}`}>
+                <strong>{maiuscula(diaLongo(instante(diaAtual, "12:00")))} está lotado</strong>
+                <p>Quando alguém cancela, quem está na lista de espera é avisado na hora.</p>
+                {espera?.dia === diaAtual
+                  ? <div className={"aviso " + (espera.ok ? "aviso-ok" : "aviso-erro")} role="status">{espera.texto}</div>
+                  : <button className={css.botaoContorno} onClick={() => entrarNaEspera(diaAtual)}>Avise-me se abrir um horário</button>}
+              </section>
+            )}
+
+            {!diaAtual && (
+              <section className={`${css.bloco} ${css.vazio}`}>
+                <strong>Sem horários livres nas próximas 3 semanas</strong>
+                <p>Escolha um dia lotado acima para entrar na lista de espera, ou mande uma mensagem para o profissional.</p>
+              </section>
+            )}
+
+            {diaAtual && !lotado && (
+              <section className={css.bloco}>
+                <div className={css.titulo}><h2>Horário</h2><span className={css.data}>{diaLongo(instante(diaAtual, "12:00"))}</span></div>
+                <div className={css.horas}>
+                  {livresPorDia[diaAtual].map((t) => (
+                    <button key={t.getTime()} aria-pressed={escolhido?.getTime() === t.getTime()} onClick={() => setEscolhido(t)}>{hora(t)}</button>
+                  ))}
                 </div>
-              )}
-            </div>
-          )}
-          {intervalo > 0 && escolhido && !remarcar && (
-            <span className="ajuda suave">Cada data vira uma reserva separada: dá para cancelar ou remarcar uma sem mexer nas outras.</span>
-          )}
+              </section>
+            )}
 
-          {!remarcar && escolhido && (
-            <div className="campo">
-              <label htmlFor="obs">Observações (opcional)</label>
-              <textarea id="obs" rows={3} placeholder="Ex.: cor do esmalte, interfone com defeito…" value={obs} onChange={(e) => setObs(e.target.value)} />
-            </div>
-          )}
-          {escolhido && (
-            <div className="aviso aviso-info">
-              O profissional vai até a <strong>torre {perfil?.torre}, apto {perfil?.apto}</strong>. O pagamento é combinado direto com ele.
-              Cancelar com menos de 12 horas gera uma penalização.
-            </div>
-          )}
-          {erro && <div className="aviso aviso-erro">{erro}</div>}
-          {!lotado && diaAtual && (
-            <button className="botao" disabled={!escolhido || enviando} onClick={confirmar}>
-              {enviando ? "Enviando…" : escolhido
-                ? `Confirmar ${diaLongo(escolhido).split(",")[0]} às ${hora(escolhido)}${intervalo ? ` (${vezes}x)` : ""}`
-                : "Escolha um horário"}
-            </button>
-          )}
-        </>
-      )}
+            {!remarcar && escolhido && (
+              <section className={`${css.bloco} ${css.formulario}`}>
+                <h2>Detalhes</h2>
+                <div>
+                  <div className={css.duplo}>
+                    <div>
+                      <label htmlFor="repetir">Repetir</label>
+                      <select id="repetir" value={intervalo} onChange={(e) => setIntervalo(Number(e.target.value))}>
+                        <option value={0}>Não repetir</option>
+                        <option value={7}>Toda semana</option>
+                        <option value={14}>A cada 2 semanas</option>
+                        <option value={28}>A cada 4 semanas</option>
+                      </select>
+                    </div>
+                    {intervalo > 0 && (
+                      <div>
+                        <label htmlFor="vezes">Quantas vezes</label>
+                        <select id="vezes" value={vezes} onChange={(e) => setVezes(Number(e.target.value))}>
+                          {REPETICOES.map((n) => <option key={n} value={n}>{n} vezes</option>)}
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                  {intervalo > 0 && <p className={css.ajuda}>Cada data vira uma reserva separada: dá para cancelar ou remarcar uma sem mexer nas outras.</p>}
+                </div>
+                <div>
+                  <label htmlFor="obs">Observações (opcional)</label>
+                  <textarea id="obs" rows={3} placeholder="Ex.: cor do esmalte, interfone com defeito…" value={obs} onChange={(e) => setObs(e.target.value)} />
+                </div>
+              </section>
+            )}
+
+            {escolhido && (
+              <p className={css.informe}>
+                O profissional vai até a <strong>torre {perfil?.torre}, apto {perfil?.apto}</strong>. O pagamento é combinado direto com ele.
+                Cancelar com menos de 12 horas gera uma penalização.
+              </p>
+            )}
+
+            {!lotado && diaAtual && (
+              <div className={css.rodape}>
+                {erro && <div className="aviso aviso-erro" role="alert">{erro}</div>}
+                <button className={css.botao} disabled={!escolhido || enviando} onClick={confirmar}>
+                  {enviando ? "Enviando…" : escolhido
+                    ? `Confirmar ${diaLongo(escolhido).split(",")[0]} às ${hora(escolhido)}${intervalo ? ` (${vezes}x)` : ""}`
+                    : "Escolha um horário"}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </Casca>
   );
 }

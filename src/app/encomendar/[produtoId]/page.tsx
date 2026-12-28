@@ -5,8 +5,11 @@ import { useParams, useRouter } from "next/navigation";
 import { supabase, mensagemErro } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Guarda } from "@/components/Guarda";
-import { Avatar, Carregando, Casca, Topo, Vazio } from "@/components/UI";
+import { Avatar, Carregando, Casca } from "@/components/UI";
+import { IconeVoltar } from "@/components/Icones";
+import css from "@/components/Telas.module.css";
 import { dataSP, dinheiro, somarDias } from "@/lib/formatos";
+import { plural } from "@/lib/estatisticas";
 import type { Produto } from "@/lib/tipos";
 
 type Info = Produto & { prof: { perfil: { nome: string; foto_url: string | null } } };
@@ -33,8 +36,22 @@ function Conteudo() {
       .then(({ data }) => setInfo((data as unknown as Info) ?? null));
   }, [produtoId]);
 
-  if (info === undefined) return <Casca><Carregando /></Casca>;
-  if (info === null) return <Casca><Topo titulo="Encomendar" voltar /><Vazio titulo="Produto não encontrado" /></Casca>;
+  const barra = (
+    <div className={css.barraPerfil}>
+      <button aria-label="Voltar" onClick={() => router.back()}><IconeVoltar tamanho={26} /></button>
+      <h1>Encomendar</h1>
+    </div>
+  );
+
+  if (info === undefined) return <Casca semNav><div className={css.tela}>{barra}<Carregando /></div></Casca>;
+  if (info === null) return (
+    <Casca>
+      <div className={css.tela}>
+        {barra}
+        <section className={`${css.bloco} ${css.vazio}`}><strong>Produto não encontrado</strong></section>
+      </div>
+    </Casca>
+  );
 
   const minimo = somarDias(dataSP(), info.antecedencia_dias);
   const opcoes = Array.isArray(info.opcoes) ? info.opcoes : [];
@@ -59,43 +76,53 @@ function Conteudo() {
 
   return (
     <Casca semNav>
-      <Topo titulo="Encomendar" voltar />
-      <div className="item" style={{ cursor: "default" }}>
-        <Avatar nome={info.prof.perfil.nome} foto={info.prof.perfil.foto_url} />
-        <div className="item-corpo">
-          <span className="item-titulo">{info.nome}</span>
-          <span className="suave">de {info.prof.perfil.nome}</span>
-        </div>
-        <span className="preco">a partir de {dinheiro(info.preco_base)}</span>
-      </div>
-      {info.descricao && <p>{info.descricao}</p>}
+      <div className={`${css.tela} ${css.comRodape}`}>
+        {barra}
 
-      {opcoes.map((o) => (
-        <div key={o.nome} className="campo">
-          <label>{o.nome}</label>
-          <div className="chips">
-            {o.valores.map((v) => (
-              <button key={v} type="button" className={"chip" + (escolhas[o.nome] === v ? " ativo" : "")}
-                onClick={() => setEscolhas({ ...escolhas, [o.nome]: v })}>{v}</button>
-            ))}
+        <section className={`${css.bloco} ${css.resumo}`}>
+          <div className={css.pedido}>
+            <Avatar nome={info.prof.perfil.nome} foto={info.prof.perfil.foto_url} tamanho={56} />
+            <div>
+              <h2>{info.nome}</h2>
+              <p>de {info.prof.perfil.nome}</p>
+            </div>
+            <div className={css.preco}>a partir de<strong>{dinheiro(info.preco_base)}</strong></div>
           </div>
-        </div>
-      ))}
+          {info.descricao && <p className={css.bio}>{info.descricao}</p>}
+        </section>
 
-      <div className="campo">
-        <label htmlFor="data">Data de entrega</label>
-        <input id="data" type="date" min={minimo} value={data} onChange={(e) => setData(e.target.value)} />
-        <span className="ajuda">Precisa de pelo menos {info.antecedencia_dias} dia(s) de antecedência.</span>
+        <section className={`${css.bloco} ${css.formulario}`}>
+          <h2>Seu pedido</h2>
+          {opcoes.map((o) => (
+            <div key={o.nome} role="group" aria-label={o.nome}>
+              <span className={css.rotulo}>{o.nome}</span>
+              <div className={css.opcoes}>
+                {o.valores.map((v) => (
+                  <button key={v} type="button" aria-pressed={escolhas[o.nome] === v} onClick={() => setEscolhas({ ...escolhas, [o.nome]: v })}>{v}</button>
+                ))}
+              </div>
+            </div>
+          ))}
+          <div>
+            <label htmlFor="data">Data de entrega</label>
+            <input id="data" type="date" min={minimo} value={data} onChange={(e) => setData(e.target.value)} />
+            {info.antecedencia_dias > 0 && <p className={css.ajuda}>Precisa de pelo menos {plural(info.antecedencia_dias, "dia", "dias")} de antecedência.</p>}
+          </div>
+          <div>
+            <label htmlFor="det">Detalhes do pedido</label>
+            <textarea id="det" rows={4} placeholder="Ex.: escrever “Feliz aniversário, Ana”, sem lactose…" value={detalhes} onChange={(e) => setDetalhes(e.target.value)} />
+          </div>
+        </section>
+
+        <p className={css.informe}>
+          Entrega na <strong>torre {perfil?.torre}, apto {perfil?.apto}</strong>. O profissional confirma o pedido e o preço final; o pagamento é combinado direto com ele.
+        </p>
+
+        <div className={css.rodape}>
+          {erro && <div className="aviso aviso-erro" role="alert">{erro}</div>}
+          <button className={css.botao} disabled={enviando} onClick={enviar}>{enviando ? "Enviando…" : "Enviar pedido"}</button>
+        </div>
       </div>
-      <div className="campo">
-        <label htmlFor="det">Detalhes do pedido</label>
-        <textarea id="det" rows={4} placeholder="Ex.: escrever “Feliz aniversário, Ana”, sem lactose…" value={detalhes} onChange={(e) => setDetalhes(e.target.value)} />
-      </div>
-      <div className="aviso aviso-info">
-        Entrega na <strong>torre {perfil?.torre}, apto {perfil?.apto}</strong>. O profissional confirma o pedido e o preço final; o pagamento é combinado direto com ele.
-      </div>
-      {erro && <div className="aviso aviso-erro">{erro}</div>}
-      <button className="botao" disabled={enviando} onClick={enviar}>{enviando ? "Enviando…" : "Enviar pedido"}</button>
     </Casca>
   );
 }
