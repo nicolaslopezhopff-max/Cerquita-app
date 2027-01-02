@@ -24,6 +24,7 @@ export const I = {
   cartao: <svg {...svg}><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10.5h18" /></svg>,
   fechar: <svg {...svg}><path d="M6 6l12 12M18 6 6 18" /></svg>,
   mais: <svg {...svg}><path d="M12 5v14M5 12h14" /></svg>,
+  check: <svg {...svg} aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>,
   seta: <svg {...svg} aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>,
   pontos: <svg {...svg} strokeWidth={4} aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" /></svg>,
   repetir: <svg {...svg} aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5" /></svg>,

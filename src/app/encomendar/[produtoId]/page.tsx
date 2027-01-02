@@ -5,10 +5,10 @@ import { useParams, useRouter } from "next/navigation";
 import { supabase, mensagemErro } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Guarda } from "@/components/Guarda";
-import { Avatar, Carregando, Casca } from "@/components/UI";
+import { Avatar, Carregando, Casca, I } from "@/components/UI";
 import { IconeVoltar } from "@/components/Icones";
-import css from "@/components/Telas.module.css";
-import { dataSP, dinheiro, somarDias } from "@/lib/formatos";
+import css from "@/components/Visual.module.css";
+import { dataSP, precoCurto, somarDias } from "@/lib/formatos";
 import { plural } from "@/lib/estatisticas";
 import type { Produto } from "@/lib/tipos";
 
@@ -37,7 +37,7 @@ function Conteudo() {
   }, [produtoId]);
 
   const barra = (
-    <div className={css.barraPerfil}>
+    <div className={`${css.barra} ${css.barraVoltar}`}>
       <button aria-label="Voltar" onClick={() => router.back()}><IconeVoltar tamanho={26} /></button>
       <h1>Encomendar</h1>
     </div>
@@ -48,7 +48,7 @@ function Conteudo() {
     <Casca>
       <div className={css.tela}>
         {barra}
-        <section className={`${css.bloco} ${css.vazio}`}><strong>Produto não encontrado</strong></section>
+        <section className={`${css.grupo} ${css.vazio}`}><strong>Produto não encontrado</strong></section>
       </div>
     </Casca>
   );
@@ -79,48 +79,51 @@ function Conteudo() {
       <div className={`${css.tela} ${css.comRodape}`}>
         {barra}
 
-        <section className={`${css.bloco} ${css.resumo}`}>
-          <div className={css.pedido}>
-            <Avatar nome={info.prof.perfil.nome} foto={info.prof.perfil.foto_url} tamanho={56} />
+        <section className={css.grupo}>
+          <div className={css.servico}>
+            <Avatar nome={info.prof.perfil.nome} foto={info.prof.perfil.foto_url} tamanho={52} />
             <div>
               <h2>{info.nome}</h2>
-              <p>de {info.prof.perfil.nome}</p>
+              <p>com {info.prof.perfil.nome}</p>
+              <p>A partir de <b>{precoCurto(info.preco_base)}</b></p>
             </div>
-            <div className={css.preco}>a partir de<strong>{dinheiro(info.preco_base)}</strong></div>
           </div>
-          {info.descricao && <p className={css.bio}>{info.descricao}</p>}
+          {info.descricao && <p className={css.naHora}>{info.descricao}</p>}
         </section>
 
-        <section className={`${css.bloco} ${css.formulario}`}>
-          <h2>Seu pedido</h2>
-          {opcoes.map((o) => (
-            <div key={o.nome} role="group" aria-label={o.nome}>
-              <span className={css.rotulo}>{o.nome}</span>
-              <div className={css.opcoes}>
-                {o.valores.map((v) => (
-                  <button key={v} type="button" aria-pressed={escolhas[o.nome] === v} onClick={() => setEscolhas({ ...escolhas, [o.nome]: v })}>{v}</button>
-                ))}
-              </div>
+        {opcoes.map((o) => (
+          <section key={o.nome} role="group" aria-label={o.nome}>
+            <div className={css.titulo}><h2>{o.nome}</h2></div>
+            <div className={`${css.grupo} ${css.escolhas}`}>
+              {o.valores.map((v) => (
+                <button key={v} type="button" aria-pressed={escolhas[o.nome] === v} onClick={() => setEscolhas({ ...escolhas, [o.nome]: v })}>
+                  <span>{v}</span>{escolhas[o.nome] === v && I.check}
+                </button>
+              ))}
             </div>
-          ))}
+          </section>
+        ))}
+
+        <div className={css.titulo}><h2>Entrega</h2></div>
+        <section className={`${css.grupo} ${css.campos}`}>
           <div>
             <label htmlFor="data">Data de entrega</label>
             <input id="data" type="date" min={minimo} value={data} onChange={(e) => setData(e.target.value)} />
-            {info.antecedencia_dias > 0 && <p className={css.ajuda}>Precisa de pelo menos {plural(info.antecedencia_dias, "dia", "dias")} de antecedência.</p>}
+            {info.antecedencia_dias > 0 && <p>Precisa de pelo menos {plural(info.antecedencia_dias, "dia", "dias")} de antecedência.</p>}
           </div>
           <div>
-            <label htmlFor="det">Detalhes do pedido</label>
-            <textarea id="det" rows={4} placeholder="Ex.: escrever “Feliz aniversário, Ana”, sem lactose…" value={detalhes} onChange={(e) => setDetalhes(e.target.value)} />
+            <label htmlFor="det">Detalhes do pedido (opcional)</label>
+            <textarea id="det" rows={3} placeholder="Ex.: escrever “Feliz aniversário, Ana”, sem lactose…" value={detalhes} onChange={(e) => setDetalhes(e.target.value)} />
           </div>
         </section>
 
-        <p className={css.informe}>
+        <p className={css.nota}>
           Entrega na <strong>torre {perfil?.torre}, apto {perfil?.apto}</strong>. O profissional confirma o pedido e o preço final; o pagamento é combinado direto com ele.
         </p>
 
         <div className={css.rodape}>
           {erro && <div className="aviso aviso-erro" role="alert">{erro}</div>}
-          <button className={css.botao} disabled={enviando} onClick={enviar}>{enviando ? "Enviando…" : "Enviar pedido"}</button>
+          <button className={css.cheio} disabled={enviando} onClick={enviar}>{enviando ? "Enviando…" : "Enviar pedido"}</button>
         </div>
       </div>
     </Casca>
