@@ -8,7 +8,7 @@ import { useAuth } from "@/components/Auth";
 import { Guarda } from "@/components/Guarda";
 import { Avatar, Carregando, I } from "@/components/UI";
 import { IconeVoltar } from "@/components/Icones";
-import css from "@/components/Telas.module.css";
+import css from "@/components/Visual.module.css";
 import { hora, quando } from "@/lib/formatos";
 
 type Msg = { id: string; texto: string; created_at: string; autor_id: string; lida_em: string | null };
@@ -70,8 +70,8 @@ function Conteudo() {
   const voltar = <button onClick={() => router.push("/mensagens")} aria-label="Voltar"><IconeVoltar tamanho={26} /></button>;
   if (!conversa) return (
     <div className={`${css.tela} ${css.chat}`}>
-      <div className={`${css.barraPerfil} ${css.chatBarra}`}>{voltar}</div>
-      {conversa === undefined ? <Carregando /> : <section className={`${css.bloco} ${css.vazio}`}><strong>Conversa não encontrada</strong></section>}
+      <div className={`${css.barra} ${css.barraVoltar} ${css.chatBarra}`}>{voltar}</div>
+      {conversa === undefined ? <Carregando /> : <section className={`${css.grupo} ${css.vazio}`}><strong>Conversa não encontrada</strong></section>}
     </div>
   );
 
@@ -80,7 +80,7 @@ function Conteudo() {
 
   return (
     <div className={`${css.tela} ${css.chat}`}>
-      <div className={`${css.barraPerfil} ${css.chatBarra}`}>
+      <div className={`${css.barra} ${css.barraVoltar} ${css.chatBarra}`}>
         {voltar}
         <Avatar nome={outro?.nome} foto={outro?.foto_url} tamanho={40} />
         <div>
@@ -108,7 +108,7 @@ function Conteudo() {
       {erro && <div className={`aviso aviso-erro ${css.chatErro}`} role="alert">{erro}</div>}
       <form className={css.chatEnvio} onSubmit={enviar}>
         <input placeholder="Mensagem" aria-label="Mensagem" value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={4000} />
-        <button className={css.botao} disabled={!texto.trim()} aria-label="Enviar">{I.enviar}</button>
+        <button disabled={!texto.trim()} aria-label="Enviar">{I.enviar}</button>
       </form>
     </div>
   );

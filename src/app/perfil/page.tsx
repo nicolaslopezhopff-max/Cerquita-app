@@ -7,9 +7,10 @@ import { enviarFoto } from "@/lib/imagem";
 import { useAuth } from "@/components/Auth";
 import { Guarda } from "@/components/Guarda";
 import { Avatar, Casca, I } from "@/components/UI";
+import { IconeMarca } from "@/components/Icones";
 import { Recado, type Msg } from "@/components/Recado";
 import { AtivarAvisos } from "@/components/Avisos";
-import css from "@/components/Telas.module.css";
+import css from "@/components/Visual.module.css";
 import { compartilhar, linkWhatsApp, urlAbsoluta } from "@/lib/compartilhar";
 import { plural } from "@/lib/estatisticas";
 import { dataCurta, dataSP, dinheiro, instante } from "@/lib/formatos";
@@ -58,29 +59,31 @@ function Conteudo() {
   }
 
   if (!perfil) return null;
+  const mudou = nome.trim() !== perfil.nome || (!souProf && (torre.trim() !== (perfil.torre ?? "") || apto.trim() !== (perfil.apto ?? "")));
+  const completo = !!nome.trim() && (souProf || (!!torre.trim() && !!apto.trim()));
 
   return (
     <Casca>
       <div className={css.tela}>
-        <div className={`${css.barraPerfil} ${css.barraTitulo}`}>
-          <h1>{souProf ? "Minha conta" : "Meu perfil"}</h1>
-          {perfil.is_admin && <Link href="/admin" className={css.barraLink}>{I.escudo} Admin</Link>}
-        </div>
+        <div className={css.barra}><span className={css.marca}><IconeMarca tamanho={26} /> Cerquita</span>{perfil.is_admin && <Link href="/admin" className={css.barraLink}>{I.escudo} Admin</Link>}</div>
+        <div className={`${css.topo} ${css.soTitulo}`}><h1>{souProf ? "Conta" : "Perfil"}</h1></div>
         <Recado msg={msg} setMsg={setMsg} />
 
-        <section className={`${css.bloco} ${css.conta}`}>
-          <Avatar nome={perfil.nome} foto={perfil.foto_url} tamanho={72} />
-          <div>
-            <h2>{perfil.nome}</h2>
-            {!souProf && perfil.torre && <p>Torre {perfil.torre}, apto {perfil.apto}</p>}
-            <button className={css.linkVerde} onClick={() => entrada.current?.click()}>{perfil.foto_url ? "Trocar foto" : "Adicionar foto"}</button>
+        <section className={css.grupo}>
+          <div className={css.conta}>
+            <Avatar nome={perfil.nome} foto={perfil.foto_url} tamanho={72} />
+            <div>
+              <h2>{perfil.nome}</h2>
+              {!souProf && perfil.torre && <p>Torre {perfil.torre}, apto {perfil.apto}</p>}
+              <button className={css.acao} onClick={() => entrada.current?.click()}>{perfil.foto_url ? "Trocar foto" : "Adicionar foto"}</button>
+            </div>
+            <input ref={entrada} type="file" accept="image/*" hidden onChange={(e) => trocarFoto(e.target.files?.[0])} />
           </div>
-          <input ref={entrada} type="file" accept="image/*" hidden onChange={(e) => trocarFoto(e.target.files?.[0])} />
-          {souProf && <Link href={`/p/${perfil.id}`} className={css.botaoContorno}>Ver como os clientes veem</Link>}
+          {souProf && <Link href={`/p/${perfil.id}`} className={`${css.linha} ${css.depois}`}>{I.pessoa}<h3>Ver como os clientes veem</h3>{I.seta}</Link>}
         </section>
 
-        <section className={`${css.bloco} ${css.formulario}`}>
-          <h2>Seus dados</h2>
+        <div className={css.titulo}><h2>Seus dados</h2></div>
+        <section className={`${css.grupo} ${css.campos}`}>
           <div><label htmlFor="nome">Nome</label><input id="nome" autoComplete="name" value={nome} onChange={(e) => setNome(e.target.value)} /></div>
           {!souProf && (
             <div className={css.duplo}>
@@ -88,28 +91,31 @@ function Conteudo() {
               <div><label htmlFor="apto">Apartamento</label><input id="apto" value={apto} onChange={(e) => setApto(e.target.value)} /></div>
             </div>
           )}
-          <button className={css.botao} onClick={salvar}>Salvar</button>
+          <button className={css.cheio} disabled={!mudou || !completo} onClick={salvar}>Salvar</button>
         </section>
 
         <AtivarAvisos />
         {souProf ? <PerfilProfissional setMsg={setMsg} /> : <ConvidarVizinhos setMsg={setMsg} />}
 
-        <section className={`${css.bloco} ${css.pedir}`}>
-          <div><strong>Conhece um bom profissional?</strong>Manicure, diarista, confeiteira, eletricista… Mande o convite.</div>
-          <a className={css.botaoContorno} href={linkWhatsApp(textoIndicar())} target="_blank" rel="noopener noreferrer">Indicar</a>
-        </section>
+        <div className={css.grupo}>
+          <a className={css.linha} href={linkWhatsApp(textoIndicar())} target="_blank" rel="noopener noreferrer">
+            {I.estrela}
+            <div><h3>Indicar um profissional</h3><p>Conhece uma boa manicure, diarista ou eletricista? Mande o convite.</p></div>
+            {I.seta}
+          </a>
+        </div>
 
         {penalizacoes.length > 0 && (
-          <section className={css.bloco}>
+          <>
             <div className={css.titulo}><h2>Penalizações</h2></div>
-            <p className={`${css.semNada} ${css.alerta}`}>Você tem {plural(penalizacoes.length, "penalização", "penalizações")}. Muitas penalizações podem ocultar seu perfil.</p>
-            <ul className={css.linhas}>
-              {penalizacoes.map((p, i) => <li key={i}><p>{p.motivo}</p><p className={css.data}>{dataCurta(p.created_at)}</p></li>)}
+            <ul className={css.grupo}>
+              {penalizacoes.map((p, i) => <li key={i} className={css.oferta}><div><h3>{p.motivo}</h3><p>{dataCurta(p.created_at)}</p></div></li>)}
             </ul>
-          </section>
+            <p className={css.nota}>Você tem {plural(penalizacoes.length, "penalização", "penalizações")}. Muitas penalizações podem ocultar seu perfil.</p>
+          </>
         )}
 
-        <section className={css.bloco}><button className={css.sair} onClick={sair}>Sair da conta</button></section>
+        <div className={css.grupo}><button className={css.sair} onClick={sair}>Sair da conta</button></div>
       </div>
     </Casca>
   );
@@ -211,26 +217,27 @@ function PerfilProfissional({ setMsg }: { setMsg: (m: Msg) => void }) {
   if (!dados) return null;
   const emTeste = dados.teste_ate >= dataSP();
   const pendentes = cobrancas.filter((c) => !c.pago);
+  const mudou = bio.trim() !== (dados.bio ?? "") || experiencia !== String(dados.experiencia_anos ?? "");
   const totalPendente = pendentes.reduce((s, c) => s + Number(c.valor), 0);
 
   return (
     <>
       {numeros && (
-        <section className={`${css.bloco} ${css.formulario}`}>
-          <h2>Seus números</h2>
-          <div className={css.numeros}>
+        <>
+          <div className={css.titulo}><h2>Seus números</h2></div>
+          <section className={`${css.grupo} ${css.numeros}`}>
             <div><strong>{dinheiro(numeros.receitaMes)}</strong>faturado este mês</div>
             <div><strong>{numeros.atendimentos}</strong>{numeros.atendimentos === 1 ? "atendimento" : "atendimentos"}</div>
             <div><strong>{numeros.clientes}</strong>{numeros.clientes === 1 ? "cliente" : "clientes"} no total</div>
             <div><strong>{numeros.novosMes}</strong>{numeros.novosMes === 1 ? "cliente novo" : "clientes novos"} este mês</div>
             <div><strong>{numeros.repetem}</strong>{numeros.repetem === 1 ? "cliente que voltou" : "clientes que voltaram"}</div>
             <div><strong>{numeros.avaliacoes ? numeros.nota.toFixed(1).replace(".", ",") : "–"}</strong>nota, {plural(numeros.avaliacoes, "avaliação", "avaliações")}</div>
-          </div>
-        </section>
+          </section>
+        </>
       )}
 
-      <section className={`${css.bloco} ${css.formulario}`}>
-        <h2>Perfil profissional</h2>
+      <div className={css.titulo}><h2>Perfil profissional</h2></div>
+      <section className={`${css.grupo} ${css.campos}`}>
         <div>
           <label htmlFor="categoria">O que você faz</label>
           <select id="categoria" value={dados.categoria_id ?? ""} onChange={(e) => salvar({ categoria_id: Number(e.target.value) })}>
@@ -245,97 +252,89 @@ function PerfilProfissional({ setMsg }: { setMsg: (m: Msg) => void }) {
           <label htmlFor="experiencia">Anos de experiência</label>
           <input id="experiencia" inputMode="numeric" maxLength={2} value={experiencia} onChange={(e) => setExperiencia(e.target.value.replace(/\D/g, ""))} placeholder="Ex.: 5" />
         </div>
-        <button className={css.botao} onClick={() => salvar({ bio: bio.trim() || null, experiencia_anos: experiencia ? Math.min(60, Number(experiencia)) : null })}>Salvar perfil</button>
+        <button className={css.cheio} disabled={!mudou} onClick={() => salvar({ bio: bio.trim() || null, experiencia_anos: experiencia ? Math.min(60, Number(experiencia)) : null })}>Salvar perfil</button>
       </section>
 
-      <section className={`${css.bloco} ${css.formulario}`}>
-        <h2>Fotos dos seus trabalhos</h2>
-        <p>{fotos.length} de 6 fotos</p>
-        <div className={css.trabalhos}>
-          {fotos.map((f) => (
-            <div key={f.id} style={{ backgroundImage: `url(${f.url})` }}>
-              <button aria-label="Remover foto" onClick={async () => { await supabase().from("fotos_profissional").delete().eq("id", f.id); carregarFotos(); }}>{I.fechar}</button>
-            </div>
-          ))}
-          {fotos.length < 6 && <button onClick={() => entradaFotos.current?.click()}>{I.mais}Adicionar</button>}
-        </div>
+      <div className={css.titulo}><h2>Fotos dos trabalhos</h2><span>{fotos.length} de 6</span></div>
+      <section className={`${css.grupo} ${css.trabalhos}`}>
+        {fotos.map((f, i) => (
+          <div key={f.id} style={{ backgroundImage: `url(${f.url})` }}>
+            <button aria-label={`Remover foto ${i + 1}`} onClick={async () => { await supabase().from("fotos_profissional").delete().eq("id", f.id); carregarFotos(); }}>{I.fechar}</button>
+          </div>
+        ))}
+        {fotos.length < 6 && <button onClick={() => entradaFotos.current?.click()}>{I.mais}Adicionar</button>}
         <input ref={entradaFotos} type="file" accept="image/*" multiple hidden style={{ display: "none" }} onChange={(e) => adicionarFotos(e.target.files)} />
       </section>
 
-      <section className={`${css.bloco} ${css.formulario}`}>
-        <h2>Reservas e pagamento</h2>
+      <div className={css.titulo}><h2>Reservas</h2></div>
+      <section className={css.grupo}>
         <label className={css.chave}>
-          <span>Confirmar reservas automaticamente<span>O morador escolhe um horário livre e já fica confirmado, sem você precisar aceitar. Quem confirma na hora recebe mais reservas.</span></span>
+          Confirmar automaticamente
           <input type="checkbox" checked={dados.confirmacao_automatica} onChange={(e) => salvar({ confirmacao_automatica: e.target.checked })} />
         </label>
-        <div>
-          <span className={css.rotulo}>Formas de pagamento que você aceita</span>
-          <div className={css.opcoes}>
-            {FORMAS_PAGAMENTO.map((f) => {
-              const ativo = !!dados.formas_pagamento?.includes(f);
-              return (
-                <button key={f} aria-pressed={ativo} onClick={() => salvar({
-                  formas_pagamento: ativo ? dados.formas_pagamento.filter((x) => x !== f) : [...(dados.formas_pagamento ?? []), f],
-                })}>{f}</button>
-              );
-            })}
+      </section>
+      <p className={css.nota}>O morador escolhe um horário livre e já fica confirmado, sem você precisar aceitar. Quem confirma na hora recebe mais reservas.</p>
+
+      <div className={css.titulo}><h2>Pagamento que você aceita</h2></div>
+      <section className={`${css.grupo} ${css.escolhas}`}>
+        {FORMAS_PAGAMENTO.map((f) => {
+          const ativo = !!dados.formas_pagamento?.includes(f);
+          return (
+            <button key={f} aria-pressed={ativo} onClick={() => salvar({
+              formas_pagamento: ativo ? dados.formas_pagamento.filter((x) => x !== f) : [...(dados.formas_pagamento ?? []), f],
+            })}><span>{f}</span>{ativo && I.check}</button>
+          );
+        })}
+      </section>
+
+      <div className={css.titulo}><h2>Divulgue seu cartão</h2></div>
+      <section className={css.grupo}>
+        <div className={css.campos}>
+          <p>Um link com seus serviços, preços e avaliações para colocar no Instagram ou mandar no WhatsApp. Clientes antigos reservam pelo Cerquita e deixam avaliação.</p>
+          <div className={css.botoes}>
+            <a className={css.cheio} target="_blank" rel="noopener noreferrer"
+              href={linkWhatsApp(`Agora dá para agendar comigo pelo Cerquita: ${urlAbsoluta(`/c/${perfil?.id}`)}`)}>Mandar no WhatsApp</a>
+            <button className={css.claro} onClick={async () => {
+              const r = await compartilhar({ titulo: perfil?.nome ?? "Cerquita", texto: "Agende comigo pelo Cerquita:", url: urlAbsoluta(`/c/${perfil?.id}`) });
+              if (r === "copiado") setMsg({ tipo: "ok", texto: "Link do cartão copiado." });
+            }}>Compartilhar</button>
           </div>
         </div>
+        <Link href={`/c/${perfil?.id}`} className={`${css.linha} ${css.depois}`}>{I.cartao}<h3>Ver meu cartão</h3>{I.seta}</Link>
       </section>
 
-      <section className={`${css.bloco} ${css.formulario}`}>
-        <h2>Divulgue seu cartão</h2>
-        <p>Um link com seus serviços, preços e avaliações para colocar no Instagram ou mandar no WhatsApp. Clientes antigos reservam pelo Cerquita e deixam avaliação.</p>
-        <div className={css.acoes}>
-          <a className={css.botao} target="_blank" rel="noopener noreferrer"
-            href={linkWhatsApp(`Agora dá para agendar comigo pelo Cerquita: ${urlAbsoluta(`/c/${perfil?.id}`)}`)}>WhatsApp</a>
-          <button className={css.botaoContorno} onClick={async () => {
-            const r = await compartilhar({ titulo: perfil?.nome ?? "Cerquita", texto: "Agende comigo pelo Cerquita:", url: urlAbsoluta(`/c/${perfil?.id}`) });
-            if (r === "copiado") setMsg({ tipo: "ok", texto: "Link do cartão copiado." });
-          }}>Compartilhar</button>
-        </div>
-        <Link href={`/c/${perfil?.id}`} className={css.verCartao}>Ver meu cartão</Link>
+      <div className={`${css.titulo} ${css.ancora}`} id="plano"><h2>Seu plano</h2></div>
+      {!emTeste && dados.plano === "teste" && <div className={`aviso aviso-erro ${css.avisoPlano}`}>Seu período grátis acabou. Escolha um plano.</div>}
+      <section className={`${css.grupo} ${css.escolhas}`}>
+        <button aria-pressed={dados.plano === "flex"} onClick={() => escolherPlano("flex")}>
+          <span>Flex, R$ 10 por cliente novo<small>Você só paga quando atende um cliente novo pelo Cerquita. Clientes que voltam não pagam de novo.</small></span>
+          {dados.plano === "flex" && I.check}
+        </button>
+        <button aria-pressed={dados.plano === "pro"} onClick={() => escolherPlano("pro")}>
+          <span>Pro, R$ 29 por mês<small>Clientes novos ilimitados. Compensa a partir de 3 clientes novos por mês.</small></span>
+          {dados.plano === "pro" && I.check}
+        </button>
       </section>
+      {emTeste && <p className={css.nota}>Você está no período grátis até <strong>{dataCurta(instante(dados.teste_ate, "12:00"))}</strong>. Nada é cobrado até lá.</p>}
 
-      <section className={`${css.bloco} ${css.formulario}`} id="plano">
-        <h2>Seu plano</h2>
-        {emTeste
-          ? <p>Você está no período grátis até <strong>{dataCurta(instante(dados.teste_ate, "12:00"))}</strong>. Nada é cobrado até lá.</p>
-          : dados.plano === "teste" && <div className="aviso aviso-erro">Seu período grátis acabou. Escolha um plano.</div>}
-        <div className={css.planos}>
-          <button aria-pressed={dados.plano === "flex"} onClick={() => escolherPlano("flex")}>
-            <span>Flex <span>R$ 10 por cliente novo</span></span>
-            Você só paga quando atende um cliente novo pelo Cerquita. Clientes que voltam não pagam de novo.
-            {dados.plano === "flex" && <em>Plano escolhido</em>}
-          </button>
-          <button aria-pressed={dados.plano === "pro"} onClick={() => escolherPlano("pro")}>
-            <span>Pro <span>R$ 29 por mês</span></span>
-            Clientes novos ilimitados. Compensa a partir de 3 clientes novos por mês.
-            {dados.plano === "pro" && <em>Plano escolhido</em>}
-          </button>
-        </div>
-      </section>
-
-      <section className={css.bloco}>
-        <div className={css.titulo}><h2>Pagamentos ao Cerquita</h2></div>
-        {pendentes.length === 0 ? <p className={css.semNada}>Nada pendente.</p> : (
-          <>
-            <p className={css.informe}>
-              <strong>{dinheiro(totalPendente)} pendente.</strong>{" "}
-              {pix ? <>Pague por Pix para <strong>{pix.nome}</strong>, chave <strong>{pix.chave}</strong>.</> : "A equipe do Cerquita vai te enviar a chave Pix."}
-            </p>
-            <ul className={css.linhas}>
-              {pendentes.map((c) => (
-                <li key={c.id}>
-                  <div><h3>{c.tipo === "pro_mensal" ? `Mensalidade Pro ${c.referencia ?? ""}` : "Cliente novo (Flex)"}</h3><p>{dataCurta(c.created_at)}</p></div>
-                  <strong>{dinheiro(c.valor)}</strong>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        {cobrancas.some((c) => c.pago) && <p className={css.semNada}>Já pago: {dinheiro(cobrancas.filter((c) => c.pago).reduce((s, c) => s + Number(c.valor), 0))}</p>}
-      </section>
+      <div className={css.titulo}><h2>Pagamentos ao Cerquita</h2></div>
+      {pendentes.length === 0 ? <div className={`${css.grupo} ${css.vazio}`}><p>Nada pendente.</p></div> : (
+        <>
+          <ul className={css.grupo}>
+            {pendentes.map((c) => (
+              <li key={c.id} className={css.oferta}>
+                <div><h3>{c.tipo === "pro_mensal" ? `Mensalidade Pro ${c.referencia ?? ""}` : "Cliente novo (Flex)"}</h3><p>{dataCurta(c.created_at)}</p></div>
+                <b>{dinheiro(c.valor)}</b>
+              </li>
+            ))}
+          </ul>
+          <p className={`${css.nota} ${css.pagar}`}>
+            <strong>{dinheiro(totalPendente)} pendente.</strong>{" "}
+            {pix ? <>Pague por Pix para <strong>{pix.nome}</strong>, chave <strong>{pix.chave}</strong>.</> : "A equipe do Cerquita vai te enviar a chave Pix."}
+          </p>
+        </>
+      )}
+      {cobrancas.some((c) => c.pago) && <p className={css.nota}>Já pago: {dinheiro(cobrancas.filter((c) => c.pago).reduce((s, c) => s + Number(c.valor), 0))}</p>}
     </>
   );
 }
@@ -349,17 +348,21 @@ function ConvidarVizinhos({ setMsg }: { setMsg: (m: Msg) => void }) {
   if (!convite) return null;
   const texto = `Oi! Estou usando o Cerquita, o app de serviços do nosso condomínio (${convite.condominio}): manicure, cabeleireiro, reparos, bolos… com profissionais avaliados pelos vizinhos. Cadastre-se em ${urlAbsoluta("/cadastro")} com o código ${convite.codigo}.`;
   return (
-    <section className={`${css.bloco} ${css.formulario}`}>
-      <h2>Convide seus vizinhos</h2>
-      <p>Quanto mais vizinhos, mais avaliações e mais profissionais querendo atender o condomínio.</p>
-      <div className={css.codigo}><span>Código do condomínio</span><strong>{convite.codigo}</strong></div>
-      <div className={css.acoes}>
-        <a className={css.botao} href={linkWhatsApp(texto)} target="_blank" rel="noopener noreferrer">WhatsApp</a>
-        <button className={css.botaoContorno} onClick={async () => {
-          if ((await compartilhar({ titulo: "Cerquita", texto })) === "copiado") setMsg({ tipo: "ok", texto: "Convite copiado." });
-        }}>Compartilhar</button>
-      </div>
-    </section>
+    <>
+      <div className={css.titulo}><h2>Convide seus vizinhos</h2></div>
+      <section className={css.grupo}>
+        <div className={css.codigo}><span>Código do condomínio</span><strong>{convite.codigo}</strong></div>
+        <div className={`${css.campos} ${css.depois}`}>
+          <p>Quanto mais vizinhos, mais avaliações e mais profissionais querendo atender o condomínio.</p>
+          <div className={css.botoes}>
+            <a className={css.cheio} href={linkWhatsApp(texto)} target="_blank" rel="noopener noreferrer">Convidar pelo WhatsApp</a>
+            <button className={css.claro} onClick={async () => {
+              if ((await compartilhar({ titulo: "Cerquita", texto })) === "copiado") setMsg({ tipo: "ok", texto: "Convite copiado." });
+            }}>Compartilhar</button>
+          </div>
+        </div>
+      </section>
+    </>
   );
 }
 

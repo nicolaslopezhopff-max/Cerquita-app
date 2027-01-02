@@ -6,7 +6,8 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Guarda } from "@/components/Guarda";
 import { Avatar, Carregando, Casca } from "@/components/UI";
-import css from "@/components/Telas.module.css";
+import { IconeMarca } from "@/components/Icones";
+import css from "@/components/Visual.module.css";
 import { hora, quando } from "@/lib/formatos";
 
 type Msg = { texto: string; created_at: string; autor_id: string; lida_em: string | null };
@@ -38,14 +39,15 @@ function Conteudo() {
   return (
     <Casca>
       <div className={css.tela}>
-        <div className={`${css.barraPerfil} ${css.barraTitulo}`}><h1>Mensagens</h1></div>
+        <div className={css.barra}><span className={css.marca}><IconeMarca tamanho={26} /> Cerquita</span></div>
+        <div className={`${css.topo} ${css.soTitulo}`}><h1>Mensagens</h1></div>
         {conversas === null ? <Carregando /> : conversas.length === 0 ? (
-          <section className={`${css.bloco} ${css.vazio}`}>
+          <section className={`${css.grupo} ${css.vazio}`}>
             <strong>Nenhuma conversa ainda</strong>
             <p>{souProf ? "Quando um morador te escrever, a conversa aparece aqui." : "Abra o perfil de um profissional e toque em “Enviar mensagem”."}</p>
           </section>
         ) : (
-          <ul className={`${css.bloco} ${css.conversas}`}>
+          <ul className={`${css.grupo} ${css.conversas}`}>
             {conversas.map((c) => {
               const outro = souProf ? c.vizinho : c.prof?.perfil;
               const ultima = c.mensagens[0];
