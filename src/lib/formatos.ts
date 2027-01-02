@@ -5,6 +5,9 @@ export const OFFSET = "-03:00";
 export const dinheiro = (v: number | null | undefined) =>
   (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
+/** R$ 40 em vez de R$ 40,00 */
+export const precoCurto = (v: number | null | undefined) => dinheiro(v).replace(/,00$/, "");
+
 /** "2026-12-11" no fuso de SP */
 export function dataSP(d: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: FUSO }).format(d);
@@ -40,6 +43,15 @@ export function quando(iso: string): string {
   if (d === hoje) return "Hoje";
   if (d === somarDias(hoje, 1)) return "Amanhã";
   return diaCurto(iso);
+}
+
+/** Para o quadradinho da data: "hoje", o dia da semana se estiver perto, ou o mês */
+export function etiquetaDia(iso: string): { rotulo: string; numero: string } {
+  const dia = dataSP(new Date(iso));
+  const hoje = dataSP();
+  const perto = dia > hoje && dia <= somarDias(hoje, 6);
+  const parte = (o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: FUSO, ...o }).replace(".", "");
+  return { rotulo: dia === hoje ? "hoje" : parte(perto ? { weekday: "short" } : { month: "short" }), numero: parte({ day: "numeric" }) };
 }
 
 export const DIAS_SEMANA = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];

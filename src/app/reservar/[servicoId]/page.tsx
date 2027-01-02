@@ -7,14 +7,18 @@ import { useAuth } from "@/components/Auth";
 import { Guarda } from "@/components/Guarda";
 import { Avatar, Carregando, Casca, I } from "@/components/UI";
 import { IconeVoltar } from "@/components/Icones";
-import css from "@/components/Telas.module.css";
-import { dataCurta, dataSP, diaLongo, diaSemana, dinheiro, duracao, hora, instante, somarDias } from "@/lib/formatos";
+import css from "@/components/Visual.module.css";
+import { dataCurta, dataSP, diaLongo, diaSemana, duracao, FUSO, hora, instante, precoCurto, somarDias } from "@/lib/formatos";
 import { horariosLivres, type Ocupado } from "@/lib/horarios";
 import type { Disponibilidade, Servico } from "@/lib/tipos";
 
 const DIAS = 21;
 const REPETICOES = [2, 3, 4, 5, 6, 8, 10, 12];
 const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const PERIODOS: [string, number, number][] = [["Manhã", 0, 12], ["Tarde", 12, 18], ["Noite", 18, 24]];
+const nomeMes = (d: string) => instante(d, "12:00").toLocaleDateString("pt-BR", { timeZone: FUSO, month: "long" });
 
 type Info = Servico & { prof: { id: string; deslocamento_min: number; confirmacao_automatica: boolean; perfil: { nome: string; foto_url: string | null } } };
 
@@ -138,7 +142,7 @@ function Conteudo() {
   }
 
   const barra = (
-    <div className={css.barraPerfil}>
+    <div className={`${css.barra} ${css.barraVoltar}`}>
       <button aria-label="Voltar" onClick={() => router.back()}><IconeVoltar tamanho={26} /></button>
       <h1>{remarcar ? "Remarcar" : "Reservar"}</h1>
     </div>
@@ -149,7 +153,7 @@ function Conteudo() {
     <Casca>
       <div className={css.tela}>
         {barra}
-        <section className={`${css.bloco} ${css.vazio}`}><strong>Serviço não encontrado</strong></section>
+        <section className={`${css.grupo} ${css.vazio}`}><strong>Serviço não encontrado</strong></section>
       </div>
     </Casca>
   );
@@ -159,99 +163,103 @@ function Conteudo() {
       <div className={`${css.tela} ${css.comRodape}`}>
         {barra}
 
-        <section className={`${css.bloco} ${css.resumo}`}>
-          <div className={css.pedido}>
-            <Avatar nome={info.prof.perfil.nome} foto={info.prof.perfil.foto_url} tamanho={56} />
+        <section className={css.grupo}>
+          <div className={css.servico}>
+            <Avatar nome={info.prof.perfil.nome} foto={info.prof.perfil.foto_url} tamanho={52} />
             <div>
               <h2>{info.nome}</h2>
               <p>com {info.prof.perfil.nome}, {duracao(info.duracao_min)}</p>
             </div>
-            <div className={css.preco}><strong>{dinheiro(info.preco)}</strong></div>
+            <strong>{precoCurto(info.preco)}</strong>
           </div>
-          {info.prof.confirmacao_automatica && (
-            <ul className={css.fatos}><li>{I.calendario}<span>A reserva é confirmada na hora</span></li></ul>
-          )}
+          {info.prof.confirmacao_automatica && <p className={css.naHora}>{I.calendario} A reserva é confirmada na hora</p>}
         </section>
 
         {ocupados === null ? <Carregando /> : disp.length === 0 ? (
-          <section className={`${css.bloco} ${css.vazio}`}>
+          <section className={`${css.grupo} ${css.vazio}`}>
             <strong>Este profissional ainda não definiu horários</strong>
             <p>Mande uma mensagem e combinem um horário.</p>
           </section>
         ) : (
           <>
-            <section className={css.bloco}>
-              <div className={css.titulo}><h2>Dia</h2></div>
-              <div className={css.dias}>
-                {dias.map((d) => {
+            <section>
+              <div className={css.titulo}><h2>{maiuscula([...new Set(dias.map(nomeMes))].join(" e "))}</h2></div>
+              <div className={`${css.grupo} ${css.semana}`}>
+                {SEMANA.map((s) => <span key={s} aria-hidden="true">{s}</span>)}
+                {dias.map((d, i) => {
                   const dt = instante(d, "12:00");
                   const trabalha = atende(d);
                   const cheio = trabalha && livresPorDia[d].length === 0;
                   return (
                     <button key={d} className={cheio ? css.lotado : undefined} aria-pressed={d === diaAtual} disabled={!trabalha}
+                      style={i === 0 ? { gridColumnStart: diaSemana(d) + 1 } : undefined}
                       onClick={() => { setDia(d); setEscolhido(null); setEspera(null); }} aria-label={diaLongo(dt) + (cheio ? ", lotado" : "")}>
-                      <small>{dt.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "short" }).replace(".", "")}</small>
-                      <strong>{dt.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "numeric" })}</strong>
-                      <small>{cheio ? "lotado" : dt.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", month: "short" }).replace(".", "")}</small>
+                      {Number(d.slice(8))}
                     </button>
                   );
                 })}
               </div>
+              {dias.some((d) => atende(d) && livresPorDia[d].length === 0) && (
+                <p className={css.nota}>Os dias tracejados estão lotados. Toque neles para entrar na lista de espera.</p>
+              )}
             </section>
 
             {diaAtual && lotado && (
-              <section className={`${css.bloco} ${css.vazio}`}>
+              <section className={`${css.grupo} ${css.vazio}`}>
                 <strong>{maiuscula(diaLongo(instante(diaAtual, "12:00")))} está lotado</strong>
                 <p>Quando alguém cancela, quem está na lista de espera é avisado na hora.</p>
                 {espera?.dia === diaAtual
                   ? <div className={"aviso " + (espera.ok ? "aviso-ok" : "aviso-erro")} role="status">{espera.texto}</div>
-                  : <button className={css.botaoContorno} onClick={() => entrarNaEspera(diaAtual)}>Avise-me se abrir um horário</button>}
+                  : <button className={css.cheio} onClick={() => entrarNaEspera(diaAtual)}>Avise-me se abrir um horário</button>}
               </section>
             )}
 
             {!diaAtual && (
-              <section className={`${css.bloco} ${css.vazio}`}>
+              <section className={`${css.grupo} ${css.vazio}`}>
                 <strong>Sem horários livres nas próximas 3 semanas</strong>
                 <p>Escolha um dia lotado acima para entrar na lista de espera, ou mande uma mensagem para o profissional.</p>
               </section>
             )}
 
             {diaAtual && !lotado && (
-              <section className={css.bloco}>
-                <div className={css.titulo}><h2>Horário</h2><span className={css.data}>{diaLongo(instante(diaAtual, "12:00"))}</span></div>
-                <div className={css.horas}>
-                  {livresPorDia[diaAtual].map((t) => (
-                    <button key={t.getTime()} aria-pressed={escolhido?.getTime() === t.getTime()} onClick={() => setEscolhido(t)}>{hora(t)}</button>
-                  ))}
-                </div>
+              <section>
+                <div className={css.titulo}><h2>{maiuscula(diaLongo(instante(diaAtual, "12:00")))}</h2></div>
+                {PERIODOS.map(([nome, de, ate]) => {
+                  const horas = livresPorDia[diaAtual].filter((t) => { const h = Number(hora(t).slice(0, 2)); return h >= de && h < ate; });
+                  return horas.length > 0 && (
+                    <div key={nome}>
+                      <h3 className={css.periodo}>{nome}</h3>
+                      <div className={css.horas}>
+                        {horas.map((t) => (
+                          <button key={t.getTime()} aria-pressed={escolhido?.getTime() === t.getTime()} onClick={() => setEscolhido(t)}>{hora(t)}</button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
               </section>
             )}
 
             {!remarcar && escolhido && (
-              <section className={`${css.bloco} ${css.formulario}`}>
-                <h2>Detalhes</h2>
+              <section className={`${css.grupo} ${css.campos}`}>
                 <div>
-                  <div className={css.duplo}>
-                    <div>
-                      <label htmlFor="repetir">Repetir</label>
-                      <select id="repetir" value={intervalo} onChange={(e) => setIntervalo(Number(e.target.value))}>
-                        <option value={0}>Não repetir</option>
-                        <option value={7}>Toda semana</option>
-                        <option value={14}>A cada 2 semanas</option>
-                        <option value={28}>A cada 4 semanas</option>
-                      </select>
-                    </div>
-                    {intervalo > 0 && (
-                      <div>
-                        <label htmlFor="vezes">Quantas vezes</label>
-                        <select id="vezes" value={vezes} onChange={(e) => setVezes(Number(e.target.value))}>
-                          {REPETICOES.map((n) => <option key={n} value={n}>{n} vezes</option>)}
-                        </select>
-                      </div>
-                    )}
-                  </div>
-                  {intervalo > 0 && <p className={css.ajuda}>Cada data vira uma reserva separada: dá para cancelar ou remarcar uma sem mexer nas outras.</p>}
+                  <label htmlFor="repetir">Repetir</label>
+                  <select id="repetir" value={intervalo} onChange={(e) => setIntervalo(Number(e.target.value))}>
+                    <option value={0}>Não repetir</option>
+                    <option value={7}>Toda semana</option>
+                    <option value={14}>A cada 2 semanas</option>
+                    <option value={28}>A cada 4 semanas</option>
+                  </select>
                 </div>
+                {intervalo > 0 && (
+                  <div>
+                    <label htmlFor="vezes">Quantas vezes</label>
+                    <select id="vezes" value={vezes} onChange={(e) => setVezes(Number(e.target.value))}>
+                      {REPETICOES.map((n) => <option key={n} value={n}>{n} vezes</option>)}
+                    </select>
+                  </div>
+                )}
+                {intervalo > 0 && <p>Cada data vira uma reserva separada: dá para cancelar ou remarcar uma sem mexer nas outras.</p>}
                 <div>
                   <label htmlFor="obs">Observações (opcional)</label>
                   <textarea id="obs" rows={3} placeholder="Ex.: cor do esmalte, interfone com defeito…" value={obs} onChange={(e) => setObs(e.target.value)} />
@@ -260,7 +268,7 @@ function Conteudo() {
             )}
 
             {escolhido && (
-              <p className={css.informe}>
+              <p className={css.nota}>
                 O profissional vai até a <strong>torre {perfil?.torre}, apto {perfil?.apto}</strong>. O pagamento é combinado direto com ele.
                 Cancelar com menos de 12 horas gera uma penalização.
               </p>
@@ -269,9 +277,9 @@ function Conteudo() {
             {!lotado && diaAtual && (
               <div className={css.rodape}>
                 {erro && <div className="aviso aviso-erro" role="alert">{erro}</div>}
-                <button className={css.botao} disabled={!escolhido || enviando} onClick={confirmar}>
+                <button className={css.cheio} disabled={!escolhido || enviando} onClick={confirmar}>
                   {enviando ? "Enviando…" : escolhido
-                    ? `Confirmar ${diaLongo(escolhido).split(",")[0]} às ${hora(escolhido)}${intervalo ? ` (${vezes}x)` : ""}`
+                    ? `Confirmar ${SEMANA[diaSemana(dataSP(escolhido))]}, ${Number(dataSP(escolhido).slice(8))} às ${hora(escolhido)}${intervalo ? ` (${vezes}x)` : ""}`
                     : "Escolha um horário"}
                 </button>
               </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/Auth";
@@ -23,6 +24,9 @@ export const I = {
   cartao: <svg {...svg}><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10.5h18" /></svg>,
   fechar: <svg {...svg}><path d="M6 6l12 12M18 6 6 18" /></svg>,
   mais: <svg {...svg}><path d="M12 5v14M5 12h14" /></svg>,
+  seta: <svg {...svg} aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>,
+  pontos: <svg {...svg} strokeWidth={4} aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" /></svg>,
+  repetir: <svg {...svg} aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5" /></svg>,
 };
 
 export function Avatar({ nome, foto, tamanho = 48 }: { nome?: string | null; foto?: string | null; tamanho?: number }) {
@@ -82,10 +86,22 @@ export function Carregando() {
 }
 
 export function Folha({ aberta, aoFechar, children }: { aberta: boolean; aoFechar: () => void; children: React.ReactNode }) {
+  const caixa = useRef<HTMLDivElement>(null);
+  const fechar = useRef(aoFechar);
+  useEffect(() => { fechar.current = aoFechar; });
+  // Ao abrir, o teclado e o leitor de tela entram na folha; Esc fecha
+  useEffect(() => {
+    if (!aberta) return;
+    const antes = document.activeElement as HTMLElement | null;
+    caixa.current?.focus({ preventScroll: true });
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") fechar.current(); };
+    document.addEventListener("keydown", tecla);
+    return () => { document.removeEventListener("keydown", tecla); antes?.focus({ preventScroll: true }); };
+  }, [aberta]);
   if (!aberta) return null;
   return (
     <div className="fundo-folha" onClick={aoFechar}>
-      <div className="folha" onClick={(e) => e.stopPropagation()}>{children}</div>
+      <div className="folha" ref={caixa} tabIndex={-1} role="dialog" aria-modal="true" style={{ outline: "none" }} onClick={(e) => e.stopPropagation()}>{children}</div>
     </div>
   );
 }

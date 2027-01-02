@@ -133,17 +133,7 @@ body:has(.tela) {
 .pedido h2 { font-size: 17px; font-weight: 600; }
 .pedido p { font-size: 14px; color: var(--cinza); }
 .data { font-size: 14px; color: var(--cinza); }
-.dias { display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 16px; scrollbar-width: none; }
-.dias button { flex: none; width: 60px; padding: 9px 0; border: 1px solid #c3cecb; border-radius: 6px; display: flex; flex-direction: column; align-items: center; line-height: 1.3; }
-.dias small { font-size: 12px; color: var(--cinza); }
-.dias strong { font-size: 18px; font-weight: 600; }
-.dias button:disabled { border-color: transparent; background: #f1f4f3; cursor: default; }
-.dias button:disabled strong { font-weight: 400; color: var(--cinza); }
-.dias .lotado { border-style: dashed; }
-.dias button[aria-pressed="true"], .horas button[aria-pressed="true"], .opcoes button[aria-pressed="true"] { border-color: var(--petroleo); border-style: solid; background: var(--petroleo); color: #fff; }
-.dias button[aria-pressed="true"] small { color: #fff; }
-.horas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px 16px 16px; }
-.horas button { height: 44px; border: 1px solid #c3cecb; border-radius: 6px; font-weight: 600; }
+.opcoes button[aria-pressed="true"] { border-color: var(--petroleo); border-style: solid; background: var(--petroleo); color: #fff; }
 .formulario { display: flex; flex-direction: column; gap: 16px; padding: 14px 16px 18px; }
 .formulario h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
 .formulario label, .rotulo { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
@@ -160,12 +150,6 @@ body:has(.tela) {
 
 /* ===================== MINHAS RESERVAS ===================== */
 .barraTitulo { padding: 0 16px; }
-.quatro { gap: 8px; justify-content: space-between; overflow-x: auto; scrollbar-width: none; }
-.quatro button { flex: none; margin-bottom: 0; font-size: 14px; }
-@media (max-width: 350px) {
-  .quatro { padding-inline: 12px; }
-  .quatro button { font-size: 13px; }
-}
 .reserva { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 16px; }
 .reserva .pedido { align-items: start; }
 .situacao { display: flex; flex-wrap: wrap; column-gap: 12px; font-size: 14px; color: var(--cinza); }
@@ -173,12 +157,10 @@ body:has(.tela) {
 .situacao .verde, .estado.verde { color: var(--petroleo); }
 .situacao .amarela, .estado.amarela { color: #8a5a00; }
 .situacao .vermelha, .estado.vermelha { color: #b3261e; }
-.nomeProf { display: inline-block; padding: 2px 0 6px; font-size: 14px; font-weight: 500; color: var(--petroleo); }
 .quando { font-size: 15px; }
 .quando strong { font-weight: 600; }
 .detalhes { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; color: var(--cinza); }
-.pergunta { padding: 12px; border-radius: 6px; background: var(--fundo-verde); display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
-.pergunta .botao, .folhaBotoes > * { justify-content: center; }
+.folhaBotoes > * { justify-content: center; }
 .reserva .acoes:empty { display: none; }
 .reserva .acoes > * { padding: 0 10px; white-space: nowrap; }
 .reserva .botaoContorno { border-width: 1px; border-color: #c3cecb; }
@@ -186,8 +168,6 @@ body:has(.tela) {
 .tela .perigoCheio { background: #b3261e; }
 .linkIcone { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: -6px 0; font-size: 14px; font-weight: 600; color: var(--petroleo); }
 .linkIcone svg { width: 18px; height: 18px; }
-.linhas .orcamento { display: block; padding: 0; }
-.orcamento a { display: block; padding: 12px 16px 13px 0; color: inherit; font-weight: 400; }
 /* Folhas que abrem por cima da tela */
 .tela :global(.folha) { background: #fff; border-radius: 12px 12px 0 0; }
 .tela :global(.folha) h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }

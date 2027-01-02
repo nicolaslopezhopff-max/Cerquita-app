@@ -7,20 +7,14 @@ import { useAuth } from "@/components/Auth";
 import { Avatar, Carregando, I } from "@/components/UI";
 import { IconeMarca } from "@/components/Icones";
 import { AtivarAvisos, Sino } from "@/components/Avisos";
-import { dataSP, dinheiro, FUSO, hora } from "@/lib/formatos";
+import { dataSP, etiquetaDia, hora, precoCurto } from "@/lib/formatos";
 import type { Categoria, ProfissionalLista } from "@/lib/tipos";
 import { pontuar } from "@/lib/busca";
 import { plural, useEstatisticas } from "@/lib/estatisticas";
 import { estilo } from "@/components/Categorias";
-import css from "./Inicio.module.css";
+import css from "@/components/Visual.module.css";
 
 const CATEGORIAS_VISIVEIS = 8;
-
-const seta = <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>;
-const parteData = (iso: string, opcao: Intl.DateTimeFormatOptions) =>
-  new Date(iso).toLocaleDateString("pt-BR", { timeZone: FUSO, ...opcao }).replace(".", "");
-/** R$ 40 em vez de R$ 40,00 */
-const precoCurto = (v: number) => dinheiro(v).replace(/,00$/, "");
 
 type Passada = {
   id: string; servico_id: string; profissional_id: string; inicio: string; status: string; confirmada_vizinho_em: string | null;
@@ -133,7 +127,7 @@ export function Busca() {
   const linkOrcamento = `/orcamentos/novo${slugFiltro ? `?categoria=${slugFiltro}` : ""}`;
 
   return (
-    <div className={css.inicio}>
+    <div className={css.tela}>
       <div className={css.barra}>
         <div className={css.marca}><IconeMarca tamanho={26} /> Cerquita</div>
         <Sino claro />
@@ -149,14 +143,14 @@ export function Busca() {
       {proxima && (
         <Link href="/reservas" className={css.cartao}>
           <span className={css.dia}>
-            <small>{parteData(proxima.inicio, { weekday: "short" })}</small>
-            <b>{parteData(proxima.inicio, { day: "numeric" })}</b>
+            <small>{etiquetaDia(proxima.inicio).rotulo}</small>
+            <b>{etiquetaDia(proxima.inicio).numero}</b>
           </span>
           <div>
-            <strong>{proxima.servico} às {hora(proxima.inicio)}</strong>
+            <strong>{proxima.servico} às{"\u00a0"}{hora(proxima.inicio)}</strong>
             <p>{proxima.detalhe}</p>
           </div>
-          {seta}
+          {I.seta}
         </Link>
       )}
 
@@ -251,7 +245,7 @@ export function Busca() {
                   <h3>Pedir orçamento</h3>
                   <p>Descreva o serviço e receba propostas</p>
                 </div>
-                {seta}
+                {I.seta}
               </Link>
             </div>
           </>
