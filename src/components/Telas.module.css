@@ -31,11 +31,6 @@ body:has(.tela) {
 .barra :global(.sino):focus-visible { outline-color: #fff; }
 .barra :global(.sino-numero) { top: 1px; right: 1px; }
 .ola { font-size: 15px; font-weight: 400; letter-spacing: 0; margin-bottom: 10px; }
-.campo { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 12px; border-radius: 6px; background: #fff; color: var(--cinza); }
-.campo:focus-within { outline: 2px solid #fff; outline-offset: 2px; }
-.campo svg { flex: none; }
-.campo input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0; background: none; color: var(--tinta); }
-.campo input::placeholder { color: var(--cinza); opacity: 1; }
 
 /* Botões do globals.css dentro destas telas (ex.: ativar avisos) */
 .tela :global(.botao):not(:global(.botao-texto)) { border-radius: 6px; background: var(--petroleo); }
@@ -61,19 +56,9 @@ body:has(.tela) {
 .abas button { height: 44px; margin-bottom: -1px; border-bottom: 3px solid transparent; font-size: 15px; font-weight: 500; color: var(--cinza); }
 .abas button[aria-pressed="true"] { border-color: var(--laranja); font-weight: 600; color: var(--tinta); }
 
-/* Lista de profissionais */
-.lista { list-style: none; margin: 0; padding: 0; }
-.prof { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 12px; padding-left: 16px; color: inherit; font-weight: 400; }
-.prof:active { background: var(--fundo-verde); }
+/* Foto e nota */
 .foto { width: 68px; height: 68px; margin-top: 12px; border-radius: 6px; background: var(--fundo-verde) center / cover no-repeat; color: var(--petroleo); display: grid; place-items: center; }
 .foto svg { width: 28px; height: 28px; }
-.dados { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px 13px 0; border-bottom: 1px solid var(--linha); }
-.lista li:last-child .dados { border-bottom: 0; }
-.texto { min-width: 0; }
-.nome { display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 600; }
-.nome > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nome svg { flex: none; width: 15px; height: 15px; color: var(--laranja); }
-.servicos { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--cinza); }
 .nota { display: flex; flex-wrap: wrap; column-gap: 8px; font-size: 14px; white-space: nowrap; }
 .nota small { font-size: inherit; color: var(--cinza); }
 .nota > strong { font-weight: 600; color: var(--petroleo); }
