@@ -166,20 +166,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--terracota); }
 .topo h1 { font-size: 22px; flex: 1; }
 .topo .voltar { flex: none; width: 40px; height: 40px; border-radius: 50%; border: none; background: var(--branco); box-shadow: var(--sombra); display: grid; place-items: center; cursor: pointer; color: var(--texto); }
 
-.nav-inferior {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-  background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px);
-  border-top: 1px solid var(--borda);
-  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-}
-.nav-inferior > div { max-width: 480px; margin: 0 auto; display: flex; }
-.nav-item {
-  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
-  padding: 6px 2px; font-size: 11px; font-weight: 650; color: var(--texto-suave); position: relative;
-}
-.nav-item.ativo { color: var(--terracota); }
-.nav-item .bolinha { position: absolute; top: 2px; right: calc(50% - 18px); background: var(--terracota); color: #fff; font-size: 10px; min-width: 16px; height: 16px; border-radius: 8px; display: grid; place-items: center; padding: 0 4px; }
-
 .avatar { flex: none; border-radius: 50%; background: var(--areia) center/cover no-repeat; display: grid; place-items: center; color: var(--terracota-escuro); font-weight: 800; }
 
 .lista { display: flex; flex-direction: column; gap: 10px; }

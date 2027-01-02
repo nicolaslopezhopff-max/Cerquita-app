@@ -15,6 +15,7 @@ import { estilo } from "@/components/Categorias";
 import css from "@/components/Visual.module.css";
 
 const CATEGORIAS_VISIVEIS = 8;
+const OFERTAS_VISIVEIS = 3;
 
 type Passada = {
   id: string; servico_id: string; profissional_id: string; inicio: string; status: string; confirmada_vizinho_em: string | null;
@@ -112,15 +113,15 @@ export function Busca() {
     .sort((a, b) => b.pontos - a.pontos || relevancia(b.p) - relevancia(a.p))
     .map((x) => x.p);
 
-  const precoMinimo = (p: ProfissionalLista) => {
-    const precos = [
-      ...p.servicos.filter((s) => s.ativo).map((s) => Number(s.preco)),
-      ...p.produtos_encomenda.filter((s) => s.ativo).map((s) => Number(s.preco_base)),
+  // O que a pessoa buscou vem primeiro; o resto segue a ordem do profissional
+  const ofertas = (p: ProfissionalLista) => {
+    const todas = [
+      ...p.servicos.filter((s) => s.ativo).map((s) => ({ nome: s.nome, preco: precoCurto(s.preco), minimo: false })),
+      ...p.produtos_encomenda.filter((s) => s.ativo).map((s) => ({ nome: s.nome, preco: precoCurto(s.preco_base), minimo: true })),
     ];
-    return precos.length ? Math.min(...precos) : null;
+    const pontos = (nome: string) => texto.trim() ? pontuar(texto, { textos: [nome] }) : 0;
+    return todas.sort((a, b) => pontos(b.nome) - pontos(a.nome));
   };
-  const nomesServicos = (p: ProfissionalLista) =>
-    [...p.servicos, ...p.produtos_encomenda].filter((s) => s.ativo).map((s) => s.nome).join(", ") || nomeCategoria[p.categoria_id ?? 0];
   // Se a categoria escolhida estiver entre as escondidas, mantém todas abertas
   const abertas = todasCategorias || categorias.findIndex((c) => c.id === categoria) >= CATEGORIAS_VISIVEIS;
   const slugFiltro = categoria !== null ? slugCategoria[categoria] : undefined;
@@ -214,7 +215,8 @@ export function Busca() {
           <>
             <ul className={css.grupo}>
               {visiveis.map((p) => {
-                const preco = precoMinimo(p);
+                const lista = ofertas(p);
+                const resto = lista.length - OFERTAS_VISIVEIS;
                 const foto = p.perfil.foto_url;
                 return (
                   <li key={p.id}>
@@ -224,7 +226,7 @@ export function Busca() {
                       </div>
                       <div>
                         <h3>{p.perfil.nome}{favoritos.includes(p.id) && I.coracaoCheio}</h3>
-                        <p className={css.servicos}>{nomesServicos(p)}</p>
+                        <p>{nomeCategoria[p.categoria_id ?? 0]}</p>
                         <p>
                           {p.n_avaliacoes
                             ? <><b>★ {Number(p.nota_media).toFixed(1).replace(".", ",")}</b> ({plural(p.n_avaliacoes, "avaliação", "avaliações")})</>
@@ -232,7 +234,13 @@ export function Busca() {
                           {est[p.id]?.destaque && <> <em>Destaque</em></>}
                         </p>
                       </div>
-                      {preco !== null && <div className={css.preco}><strong>{precoCurto(preco)}</strong>a partir de</div>}
+                      {I.seta}
+                      {lista.length > 0 && (
+                        <ul className={css.ofertas}>
+                          {lista.slice(0, OFERTAS_VISIVEIS).map((o, i) => <li key={i}><span>{o.nome}</span><b>{o.minimo && <small>a partir de </small>}{o.preco}</b></li>)}
+                          {resto > 0 && <li>Mais {plural(resto, "opção", "opções")}</li>}
+                        </ul>
+                      )}
                     </Link>
                   </li>
                 );

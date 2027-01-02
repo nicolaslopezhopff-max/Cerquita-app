@@ -8,6 +8,7 @@ import { lembrarVolta } from "@/components/Guarda";
 import { TelaCarregando } from "@/components/TelaCarregando";
 import { IconeCasa, IconeMarca } from "@/components/Icones";
 import { Carregando, I } from "@/components/UI";
+import { Dados, type Dado } from "@/components/Dados";
 import { estilo } from "@/components/Categorias";
 import css from "@/components/Visual.module.css";
 import { plural } from "@/lib/estatisticas";
@@ -36,7 +37,10 @@ function Conteudo() {
 
   const ir = (destino: string) => { lembrarVolta(`/p/${id}`); router.push(destino); };
 
-  const temFatos = !!c && (c.condominios.length > 0 || !!c.experiencia_anos || c.formas_pagamento?.length > 0);
+  const dados: Dado[] = [];
+  if (c?.condominios.length) dados.push({ icone: <IconeCasa />, rotulo: "Atende", valor: c.condominios });
+  if (c?.experiencia_anos) dados.push({ icone: I.escudo, rotulo: "Experiência", valor: plural(c.experiencia_anos, "ano", "anos") });
+  if (c?.formas_pagamento?.length) dados.push({ icone: I.cartao, rotulo: "Pagamento", valor: c.formas_pagamento });
 
   return (
     <main className="tela">
@@ -56,18 +60,13 @@ function Conteudo() {
               {sessao && perfil && <button onClick={() => router.push(`/p/${id}`)}>Abrir no app e reservar</button>}
             </header>
 
-            {(c.bio || temFatos) && (
-              <section className={css.grupo}>
-                {c.bio && <p className={css.texto}>{c.bio}</p>}
-                {temFatos && (
-                  <ul className={css.fatos}>
-                    {c.condominios.length > 0 && <li><IconeCasa /><span>Atende {c.condominios.join(", ")}</span></li>}
-                    {!!c.experiencia_anos && <li>{I.escudo}<span>{plural(c.experiencia_anos, "ano", "anos")} de experiência</span></li>}
-                    {c.formas_pagamento?.length > 0 && <li>{I.cartao}<span>Aceita {c.formas_pagamento.join(", ")}</span></li>}
-                  </ul>
-                )}
-              </section>
+            {c.bio && (
+              <>
+                <div className={css.titulo}><h2>Sobre</h2></div>
+                <section className={css.grupo}><p className={css.texto}>{c.bio}</p></section>
+              </>
             )}
+            {dados.length > 0 && <Dados itens={dados} />}
 
             {c.servicos.length > 0 && (
               <>

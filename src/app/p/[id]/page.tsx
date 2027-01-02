@@ -11,6 +11,7 @@ import { useAuth } from "@/components/Auth";
 import { Guarda } from "@/components/Guarda";
 import { Carregando, Casca, Folha, I } from "@/components/UI";
 import { IconeVoltar } from "@/components/Icones";
+import { Dados, type Dado } from "@/components/Dados";
 import { dataCurta, duracao, precoCurto } from "@/lib/formatos";
 import type { Produto, Servico } from "@/lib/tipos";
 import { estilo } from "@/components/Categorias";
@@ -118,13 +119,13 @@ function Conteudo() {
 
   const foto = prof.perfil.foto_url;
   const tempo = tempoResposta(est?.resposta_min);
-  const fatos = [
-    est?.vizinhos_do_condominio && [I.pessoa, plural(est.vizinhos_do_condominio, "vizinho daqui já contratou", "vizinhos daqui já contrataram") + (est.clientes_que_voltaram > 0 ? ` e ${plural(est.clientes_que_voltaram, "cliente voltou", "clientes voltaram")}` : "")],
-    prof.experiencia_anos && [I.escudo, `${plural(prof.experiencia_anos, "ano", "anos")} de experiência`],
-    prof.confirmacao_automatica && [I.calendario, "Confirma a reserva na hora"],
-    tempo && [I.relogio, tempo],
-    prof.formas_pagamento?.length > 0 && [I.cartao, `Aceita ${prof.formas_pagamento.join(", ")}`],
-  ].filter((f) => !!f);
+  const dados: Dado[] = [];
+  if (est?.vizinhos_do_condominio) dados.push({ icone: I.pessoa, rotulo: "Já contrataram aqui", valor: plural(est.vizinhos_do_condominio, "vizinho", "vizinhos") });
+  if (est && est.clientes_que_voltaram > 0) dados.push({ icone: I.repetir, rotulo: "Voltaram a contratar", valor: plural(est.clientes_que_voltaram, "cliente", "clientes") });
+  if (prof.experiencia_anos) dados.push({ icone: I.escudo, rotulo: "Experiência", valor: plural(prof.experiencia_anos, "ano", "anos") });
+  if (prof.confirmacao_automatica) dados.push({ icone: I.calendario, rotulo: "Confirmação", valor: "Na hora" });
+  if (tempo) dados.push({ icone: I.relogio, rotulo: "Responde", valor: tempo.replace("Responde em", "Em") });
+  if (prof.formas_pagamento?.length > 0) dados.push({ icone: I.cartao, rotulo: "Pagamento", valor: prof.formas_pagamento });
 
   return (
     <Casca>
@@ -156,14 +157,13 @@ function Conteudo() {
           </section>
         )}
 
-        {(prof.bio || fatos.length > 0) && (
-          <section className={css.grupo}>
-            {prof.bio && <p className={css.texto}>{prof.bio}</p>}
-            {fatos.length > 0 && (
-              <ul className={css.fatos}>{fatos.map(([icone, texto]) => <li key={String(texto)}>{icone}<span>{texto}</span></li>)}</ul>
-            )}
-          </section>
+        {prof.bio && (
+          <>
+            <div className={css.titulo}><h2>Sobre</h2></div>
+            <section className={css.grupo}><p className={css.texto}>{prof.bio}</p></section>
+          </>
         )}
+        {dados.length > 0 && <Dados itens={dados} />}
 
         {servicos.length > 0 && (
           <>

@@ -1,10 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useAuth } from "@/components/Auth";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { iniciais } from "@/lib/formatos";
+import { pedirMenu } from "@/lib/menu";
 
 const svg = { width: 24, height: 24, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 export const I = {
@@ -38,48 +36,10 @@ export function Avatar({ nome, foto, tamanho = 48 }: { nome?: string | null; fot
   );
 }
 
-type ItemNav = { href: string; rotulo: string; icone: React.ReactNode };
-
-export function NavInferior() {
-  const { perfil } = useAuth();
-  const caminho = usePathname();
-  if (!perfil) return null;
-  const itens: ItemNav[] = perfil.tipo === "profissional"
-    ? [
-        { href: "/inicio", rotulo: "Agenda", icone: I.calendario },
-        { href: "/servicos", rotulo: "Serviços", icone: I.lista },
-        { href: "/horarios", rotulo: "Horários", icone: I.relogio },
-        { href: "/mensagens", rotulo: "Mensagens", icone: I.chat },
-        { href: "/perfil", rotulo: "Conta", icone: I.pessoa },
-      ]
-    : [
-        { href: "/inicio", rotulo: "Buscar", icone: I.busca },
-        { href: "/reservas", rotulo: "Reservas", icone: I.calendario },
-        { href: "/mensagens", rotulo: "Mensagens", icone: I.chat },
-        { href: "/perfil", rotulo: "Perfil", icone: I.pessoa },
-      ];
-  return (
-    <nav className="nav-inferior">
-      <div>
-        {itens.map((i) => (
-          <Link key={i.href} href={i.href} className={"nav-item" + (caminho.startsWith(i.href) ? " ativo" : "")}>
-            {i.icone}
-            {i.rotulo}
-          </Link>
-        ))}
-      </div>
-    </nav>
-  );
-}
-
-/** Estrutura das telas internas: conteúdo + menu inferior */
+/** Estrutura das telas internas: conteúdo e espaço para o menu inferior, que fica no layout */
 export function Casca({ children, semNav }: { children: React.ReactNode; semNav?: boolean }) {
-  return (
-    <>
-      <main className={"tela" + (semNav ? "" : " tela-app")}>{children}</main>
-      {!semNav && <NavInferior />}
-    </>
-  );
+  useLayoutEffect(() => { if (!semNav) return pedirMenu(); }, [semNav]);
+  return <main className={"tela" + (semNav ? "" : " tela-app")}>{children}</main>;
 }
 
 export function Carregando() {

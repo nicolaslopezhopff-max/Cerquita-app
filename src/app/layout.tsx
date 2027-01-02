@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { Suspense } from "react";
 import { AuthProvider } from "@/components/Auth";
+import { Menu } from "@/components/Menu";
 
 export const metadata: Metadata = {
   title: "Cerquita",
@@ -20,7 +22,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="pt-BR">
       <body>
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          {children}
+          <Suspense fallback={null}><Menu /></Suspense>
+        </AuthProvider>
       </body>
     </html>
   );
