@@ -1,5 +1,5 @@
 /* Visual no estilo dos apps da Apple: fonte do próprio aparelho, grupos brancos sobre cinza claro e
-   laranja só no topo e no que se toca. Início, perfil do profissional, Reservar, Encomendar, Reservas, Mensagens, Perfil, Orçamentos e Avisos; as outras telas ainda usam Telas.module.css. */
+   laranja só no topo e no que se toca. Todas as telas do app usam este arquivo. */
 
 /* O Next guarda a tela anterior escondida na página: só vale quando uma destas telas está à vista */
 body:has(main:not([style*="display: none"]) > .tela), body:has(.chat:not([style*="display: none"])) {
@@ -90,7 +90,7 @@ li + li .prof::before { content: ""; position: absolute; top: 0; right: 0; left:
 .preco strong { margin-bottom: 3px; }
 .pilula { min-height: 44px; border-radius: 22px; }
 
-.linha { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 14px; align-items: center; min-height: 52px; padding: 12px 16px; }
+.linha { position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 14px; align-items: center; min-height: 52px; padding: 12px 16px; }
 .linha > svg:first-child { color: var(--laranja); }
 .grupo + .grupo { margin-top: 24px; }
 
@@ -144,13 +144,13 @@ main:has(> .tela) + nav :global(.nav-item):focus-visible { outline: 3px solid #1
 .tela :global(.notas-input) button:global(.ativa) { color: #e0a21b; }
 .opcao { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 10px 16px; text-align: left; }
 .opcao svg { flex: none; color: var(--laranja); }
-li + li .opcao::before, li + li .linha::before { content: ""; position: absolute; top: 0; right: 0; left: 54px; height: 1px; background: var(--linha); }
+li + li .opcao::before, li + li .linha::before, li + li > .oferta::before, .diaSemana + .diaSemana::before { content: ""; position: absolute; top: 0; right: 0; left: 54px; height: 1px; background: var(--linha); }
 .opcao:active { background: var(--campo-fundo); }
 .opcao:focus-visible { outline-offset: -3px; border-radius: 16px; }
 .opcaoPerigo, .opcaoPerigo svg { color: #b3261e; }
 .botoes { display: flex; flex-direction: column; gap: 10px; }
-.pedido { position: relative; grid-template-columns: minmax(0, 1fr) auto; }
-li + li .pedido::before { left: 16px; }
+.pedido { grid-template-columns: minmax(0, 1fr) auto; }
+li + li .pedido::before, li + li > .oferta::before, .diaSemana + .diaSemana::before { left: 16px; }
 @keyframes subir { from { transform: translateY(40%); } }
 
 /* ===================== RESERVAR ===================== */
@@ -187,9 +187,9 @@ li + li .pedido::before { left: 16px; }
 .campos select, .campos input { height: 50px; padding-block: 0; }
 .campos select:focus, .campos input:focus, .campos textarea:focus, .tela :global(.folha) textarea:focus { border-color: var(--laranja); outline: 2px solid var(--laranja); outline-offset: -1px; }
 /* No iPhone o campo de data passa da largura e centraliza o texto */
-.campos input[type="date"] { min-width: 0; -webkit-appearance: none; appearance: none; }
+.campos input[type="date"], .tela :global(.folha) input[type="date"], .faixa input { min-width: 0; -webkit-appearance: none; appearance: none; }
 .campos input::-webkit-date-and-time-value { text-align: left; }
-.campos input + p { margin-top: 6px; }
+.campos input + p, .campos select + p { margin-top: 6px; }
 .campos p { font-size: 15px; color: var(--cinza); }
 .comRodape > .nota { padding-bottom: 20px; font-size: 15px; }
 .vazio > .cheio, .vazio > :global(.aviso) { margin-top: 16px; }
@@ -215,7 +215,7 @@ li + li .pedido::before { left: 16px; }
 .oferta p { font-size: 15px; color: var(--cinza); }
 .oferta b, .servico b { font-weight: 600; color: var(--tinta); }
 .grupo .pilula { font-weight: 600; color: var(--laranja-texto); }
-.grupo .cheio { font-weight: 600; }
+.grupo .cheio, .grupo .claro { font-weight: 600; }
 .grupo .pilula:focus-visible { border-radius: 22px; }
 .galeria { display: flex; gap: 10px; overflow-x: auto; padding: 0 16px; scroll-padding: 16px; scroll-snap-type: x proximity; scrollbar-width: none; }
 .galeria > div { flex: none; width: 150px; height: 150px; border-radius: 16px; background: #fff center / cover no-repeat; scroll-snap-align: start; }
@@ -231,7 +231,7 @@ li + li .pedido::before { left: 16px; }
 .resposta p { margin-top: 2px; }
 .acao { min-height: 44px; color: var(--laranja-texto); }
 .denunciar { display: block; min-height: 44px; margin: 16px auto 0; padding: 0 16px; font-size: 15px; color: #b3261e; }
-.tela :global(.folha) label { display: block; margin-bottom: 6px; font-size: 15px; font-weight: 500; }
+.tela :global(.folha) label:not(.chave) { display: block; margin-bottom: 6px; font-size: 15px; font-weight: 500; }
 
 /* ===================== ENCOMENDAR: escolha única, com marca ao lado ===================== */
 .escolhas button { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 50px; padding: 10px 16px; text-align: left; }
@@ -339,8 +339,8 @@ a.chatNome { line-height: 44px; }
 .lado { display: flex; gap: 10px; margin-top: 4px; }
 .lado > * { flex: 1; min-width: 0; }
 .apagada > :not(.lado) { opacity: 0.65; }
-.tela :global(.folha) input { display: block; width: 100%; height: 50px; border: 1px solid #c7c7cc; border-radius: 12px; background: #fff; font: inherit; color: var(--tinta); }
-.tela :global(.folha) input:focus { border-color: var(--laranja); outline: 2px solid var(--laranja); outline-offset: -1px; }
+.tela :global(.folha) :is(input:not([type="checkbox"]), select) { display: block; width: 100%; height: 50px; border: 1px solid #c7c7cc; border-radius: 12px; background: #fff; font: inherit; color: var(--tinta); }
+.tela :global(.folha) :is(input:not([type="checkbox"]), select):focus { border-color: var(--laranja); outline: 2px solid var(--laranja); outline-offset: -1px; }
 
 /* ===================== AVISOS ===================== */
 .aviso { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 14px; padding: 13px 16px; overflow-wrap: anywhere; }
@@ -352,6 +352,82 @@ a.chatNome { line-height: 44px; }
 .aviso p, .aviso time { font-size: 15px; color: var(--cinza); }
 .aviso time { margin-top: 2px; font-size: 13px; }
 .ponto { width: 10px; height: 10px; margin-top: 7px; border-radius: 50%; background: var(--laranja); }
+
+/* ===================== TELAS DO PROFISSIONAL ===================== */
+.cabeca { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.cabeca h3, .cabeca h4 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: 0; line-height: 1.3; overflow-wrap: anywhere; }
+.cabeca strong, .oferta > strong { font-weight: 600; white-space: nowrap; }
+.atender p { font-size: 15px; color: var(--cinza); overflow-wrap: anywhere; }
+.atender b { font-weight: 600; color: var(--tinta); }
+.atender > .lado { margin-top: 12px; }
+.cliente { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; text-align: left; }
+.cliente strong { min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.cliente span { flex: none; font-size: 15px; color: var(--laranja-texto); }
+.atender .obs { padding: 10px 12px; border-radius: 12px; background: #f2f2f7; color: var(--tinta); white-space: pre-wrap; }
+.discreto { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin: 8px 0 -8px; font-size: 15px; color: var(--laranja-texto); }
+.discreto svg { width: 20px; height: 20px; }
+.tela .textoPerigo { color: #b3261e; }
+.tela > .periodo + .grupo { margin-top: 0; }
+.grupo + .periodo { padding-top: 20px; }
+.atendimento { position: relative; display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 12px; padding: 14px 16px 16px; }
+.atendimento + .atendimento::before { content: ""; position: absolute; top: 0; right: 0; left: 16px; height: 1px; background: var(--linha); }
+.atendimento > .lado, .atendimento > .discreto { grid-column: 1 / -1; margin-top: 0; }
+.horaAgenda { font-size: 13px; color: var(--cinza); white-space: nowrap; }
+.horaAgenda strong { display: block; font-size: 20px; font-weight: 600; line-height: 1.15; color: var(--tinta); font-variant-numeric: tabular-nums; }
+button.oferta { width: 100%; text-align: left; }
+button.oferta:active { background: var(--campo-fundo); }
+button.oferta:focus-visible { outline-offset: -3px; border-radius: 16px; }
+.pausado { color: var(--cinza); }
+.ajuda { margin-top: 6px; font-size: 15px; color: var(--cinza); }
+.diaSemana { position: relative; }
+.faixa { display: flex; align-items: center; gap: 8px; padding: 0 16px 8px; font-size: 15px; color: var(--cinza); }
+.faixa input { flex: 1; min-width: 0; height: 46px; padding: 0 12px; border: 1px solid #c7c7cc; border-radius: 12px; background: #f2f2f7; font: inherit; font-size: 17px; color: var(--tinta); }
+.faixa input:focus { border-color: var(--laranja); outline: 2px solid var(--laranja); outline-offset: -1px; }
+.faixa button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: -12px; }
+.faixa button svg { width: 20px; height: 20px; }
+.tela :global(.folha) .faixa { padding: 0; }
+.outro { display: block; min-height: 44px; margin-top: -4px; padding: 0 16px 6px; font-size: 15px; color: var(--laranja-texto); }
+
+/* Mensagem curta acima do menu inferior */
+.recadoBaixo { position: fixed; z-index: 50; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: calc(100% - 32px); max-width: 448px; padding: 14px 16px; border-radius: 14px; background: #1d1d1f; color: #fff; font-size: 15px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2); cursor: pointer; }
+.recadoErro { background: #b3261e; }
+/* Com uma folha aberta: o "ok" some e o erro sobe, para não tapar os botões da folha */
+.tela:has(:global(.fundo-folha)) > .recadoBaixo { display: none; }
+.tela:has(:global(.fundo-folha)) > .recadoErro { display: block; top: 12px; bottom: auto; }
+
+/* ===================== ENTRADA E CADASTRO ===================== */
+.entrada { display: flex; flex-direction: column; align-items: center; padding: calc(40px + env(safe-area-inset-top)) 24px 28px; background: var(--laranja); color: #fff; text-align: center; }
+.entrada .marca { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
+.entrada p { margin-top: 6px; text-wrap: balance; }
+.campos h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
+.campos h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.campos > h1 + p, .campos > h2 + p { margin-top: -10px; }
+.campos > .leitura { font-size: 17px; color: var(--tinta); overflow-wrap: anywhere; }
+.campos p strong, .intro strong { font-weight: 600; color: var(--tinta); }
+.esqueci { align-self: center; margin: -8px 0; padding: 0 12px; }
+.oferta > strong:first-child { white-space: normal; }
+/* Botão do Google: branco com borda */
+.campos :global(.botao-secundario) { min-height: 50px; padding: 0 16px; border: 1px solid #c7c7cc; border-radius: 14px; background: #fff; color: var(--tinta); font-weight: 600; }
+.comSair h1 { margin-right: 0; }
+.barra .barraLink { width: auto; min-width: 44px; justify-content: center; }
+.opcao span:not(.arquivo) { flex: 1; font-size: 15px; color: var(--cinza); }
+.opcao span:not(.arquivo) strong { display: block; font-size: 17px; font-weight: 600; color: var(--tinta); }
+.opcao svg:last-child:not(:first-child) { width: 20px; height: 20px; color: #8e8e93; }
+.conta .foto { width: 72px; height: 72px; border-radius: 18px; }
+
+/* ===================== ADMIN ===================== */
+.barraAdmin h1 { flex: 1; font-size: 17px; font-weight: 600; letter-spacing: 0; }
+.abas { display: flex; gap: 8px; overflow-x: auto; padding: 16px 16px 0; scroll-padding: 16px; scrollbar-width: none; }
+.abas button { flex: none; height: 44px; padding: 0 16px; border-radius: 22px; background: #fff; font-size: 15px; font-weight: 500; white-space: nowrap; }
+.abas button[aria-pressed="true"] { background: var(--laranja); color: #fff; font-weight: 600; }
+.abas button:focus-visible { outline-offset: -3px; }
+.numerosAdmin { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+.quebra { overflow-wrap: anywhere; }
+.ficha { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; margin: 0; font-size: 15px; }
+.ficha dt { color: var(--cinza); }
+.ficha dd { margin: 0; overflow-wrap: anywhere; }
+.oferta > p { white-space: nowrap; }
+.tres > * { padding: 0 6px; font-size: 15px; }
 
 @media (max-width: 350px) {
   .prof { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; padding-inline: 14px; }

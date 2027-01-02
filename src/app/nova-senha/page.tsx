@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { supabase, mensagemErro } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Entrada } from "@/components/Entrada";
-import css from "@/components/Telas.module.css";
+import css from "@/components/Visual.module.css";
 
 export default function NovaSenha() {
   const { carregando, sessao } = useAuth();
@@ -28,21 +28,21 @@ export default function NovaSenha() {
   return (
     <Entrada>
       {carregando ? <div className="carregando" /> : !sessao ? (
-        <section className={`${css.bloco} ${css.formulario}`}>
+        <section className={`${css.grupo} ${css.campos}`}>
           <h1>Link expirado</h1>
           <p>Abra de novo o link do e-mail ou peça um novo na tela de entrar.</p>
-          <button className={css.botao} onClick={() => router.replace("/entrar")}>Ir para entrar</button>
+          <button className={css.cheio} onClick={() => router.replace("/entrar")}>Ir para entrar</button>
         </section>
       ) : (
-        <form className={`${css.bloco} ${css.formulario}`} onSubmit={salvar}>
+        <form className={`${css.grupo} ${css.campos}`} onSubmit={salvar}>
           <h1>Criar nova senha</h1>
           <div>
             <label htmlFor="senha">Nova senha</label>
             <input id="senha" type="password" autoComplete="new-password" required value={senha} onChange={(e) => setSenha(e.target.value)} />
-            <p className={css.ajuda}>Mínimo de 8 caracteres.</p>
+            <p>Mínimo de 8 caracteres.</p>
           </div>
           {erro && <div className="aviso aviso-erro" role="alert">{erro}</div>}
-          <button className={css.botao} disabled={enviando}>{enviando ? "Salvando…" : "Salvar senha"}</button>
+          <button className={css.cheio} disabled={enviando}>{enviando ? "Salvando…" : "Salvar senha"}</button>
         </form>
       )}
     </Entrada>

@@ -7,7 +7,7 @@ import { useAuth } from "@/components/Auth";
 import { Guarda } from "@/components/Guarda";
 import { Avatar, Carregando, STATUS_ENCOMENDA, STATUS_RESERVA } from "@/components/UI";
 import { Recado, type Msg } from "@/components/Recado";
-import css from "@/components/Telas.module.css";
+import css from "@/components/Visual.module.css";
 import { plural } from "@/lib/estatisticas";
 import { dataCurta, dataSP, dinheiro, hora, instante, somarDias } from "@/lib/formatos";
 import { esquecerChavePublica, gerarChavesPush } from "@/lib/push";
@@ -19,9 +19,9 @@ const ABAS: [Aba, string][] = [
 ];
 
 const Vazio = ({ titulo, texto }: { titulo: string; texto?: string }) => (
-  <section className={`${css.bloco} ${css.vazio}`}><strong>{titulo}</strong>{texto && <p>{texto}</p>}</section>
+  <section className={`${css.grupo} ${css.vazio}`}><strong>{titulo}</strong>{texto && <p>{texto}</p>}</section>
 );
-const Estado = ({ cor, children }: { cor?: string; children: React.ReactNode }) => <p className={`${css.estado} ${css[cor ?? ""] ?? ""}`}>{children}</p>;
+const Estado = ({ cor, children }: { cor?: string; children: React.ReactNode }) => <div className={css.estado}><strong className={css[cor ?? ""]}>{children}</strong></div>;
 
 export default function Admin() {
   return <Guarda exige="com-perfil"><Painel /></Guarda>;
@@ -36,10 +36,10 @@ function Painel() {
     return (
       <main className="tela">
         <div className={css.tela}>
-          <div className={`${css.barraPerfil} ${css.barraTitulo}`}><h1>Admin</h1></div>
-          <section className={`${css.bloco} ${css.vazio}`}>
+          <div className={`${css.barra} ${css.barraAdmin}`}><h1>Admin</h1></div>
+          <section className={`${css.grupo} ${css.vazio}`}>
             <strong>Área restrita</strong><p>Esta página é só para a equipe do Cerquita.</p>
-            <Link href="/inicio" className={css.botao}>Voltar ao app</Link>
+            <Link href="/inicio" className={css.cheio}>Voltar ao app</Link>
           </section>
         </div>
       </main>
@@ -49,13 +49,13 @@ function Painel() {
   return (
     <main className="tela tela-larga">
       <div className={css.tela}>
-        <div className={`${css.barraPerfil} ${css.barraTitulo}`}>
+        <div className={`${css.barra} ${css.barraAdmin}`}>
           <h1>Admin</h1>
           <Link href="/inicio" className={css.barraLink}>Ver o app</Link>
-          <button className={css.sairBarra} onClick={sair}>Sair</button>
+          <button className={css.barraLink} onClick={sair}>Sair</button>
         </div>
         <Recado msg={msg} setMsg={setMsg} />
-        <nav className={`${css.bloco} ${css.abas} ${css.abasAdmin}`}>
+        <nav className={css.abas}>
           {ABAS.map(([k, r]) => <button key={k} aria-pressed={aba === k} onClick={() => { setAba(k); setMsg(null); }}>{r}</button>)}
         </nav>
         {aba === "resumo" && <Resumo />}
@@ -111,9 +111,9 @@ function Resumo() {
     <>
       <Notificacoes />
       {grupos.map(([titulo, caixas]) => (
-        <section key={titulo} className={`${css.bloco} ${css.formulario}`}>
-          <h2>{titulo}</h2>
-          <div className={`${css.numeros} ${css.numerosAdmin}`}>
+        <section key={titulo}>
+          <div className={css.titulo}><h2>{titulo}</h2></div>
+          <div className={`${css.grupo} ${css.numeros} ${css.numerosAdmin}`}>
             {caixas.map(([v, t]) => <div key={t}><strong>{v}</strong>{t}</div>)}
           </div>
         </section>
@@ -146,9 +146,9 @@ function Notificacoes() {
     setOcupado(false);
   }
 
-  if (!e) return erro ? <div className={`aviso aviso-erro ${css.recado}`}>{erro}</div> : null;
+  if (!e) return erro ? <div className="aviso aviso-erro">{erro}</div> : null;
   return (
-    <section className={`${css.bloco} ${css.formulario}`}>
+    <section className={`${css.grupo} ${css.campos}`}>
       <h2>Notificações no celular</h2>
       {e.configurado ? (
         <>
@@ -158,7 +158,7 @@ function Notificacoes() {
       ) : (
         <>
           <p>Falta um passo: gerar as chaves das notificações. Elas são criadas aqui no seu navegador e guardadas só no banco do Cerquita. Depois disso, moradores e profissionais já conseguem ativar os avisos.</p>
-          <button className={css.botao} disabled={ocupado} onClick={ativar}>{ocupado ? "Ativando…" : "Ativar notificações"}</button>
+          <button className={css.cheio} disabled={ocupado} onClick={ativar}>{ocupado ? "Ativando…" : "Ativar notificações"}</button>
         </>
       )}
       {erro && <div className="aviso aviso-erro">{erro}</div>}
@@ -199,11 +199,11 @@ function Profissionais({ setMsg }: { setMsg: (m: Msg) => void }) {
   if (!lista.length) return <Vazio titulo="Nenhum profissional cadastrado" />;
   const hoje = dataSP();
   return lista.map((p) => (
-    <section key={p.id} className={`${css.bloco} ${css.reserva}`}>
-      <div className={css.pedido}>
-        <Avatar nome={p.perfil.nome} foto={p.perfil.foto_url} tamanho={56} />
+    <section key={p.id} className={`${css.reserva} ${css.proposta}`}>
+      <div className={css.quem}>
+        <Avatar nome={p.perfil.nome} foto={p.perfil.foto_url} tamanho={52} />
         <div>
-          <h2>{p.perfil.nome}</h2>
+          <h3>{p.perfil.nome}</h3>
           <p>{p.categoria?.nome}</p>
           {p.oculto && <Estado cor="vermelha">Oculto</Estado>}
         </div>
@@ -218,10 +218,10 @@ function Profissionais({ setMsg }: { setMsg: (m: Msg) => void }) {
         <dt>Nota</dt><dd>{p.n_avaliacoes ? `${Number(p.nota_media).toFixed(1).replace(".", ",")} (${plural(p.n_avaliacoes, "avaliação", "avaliações")})` : "–"}</dd>
         <dt>Penalizações</dt><dd>{penal[p.id] ?? 0}</dd>
       </dl>
-      <div className={css.acoes}>
-        <Link href={`/p/${p.id}`} className={css.botaoContorno}>Ver perfil</Link>
-        <button className={css.botaoContorno} onClick={() => atualizar(p.id, { teste_ate: somarDias(p.teste_ate >= hoje ? p.teste_ate : hoje, 30) }, "Teste estendido em 30 dias.")}>Mais 30 dias</button>
-        <button className={`${css.botaoContorno} ${p.oculto ? "" : css.perigo}`} onClick={() => atualizar(p.id, { oculto: !p.oculto }, p.oculto ? "Perfil visível de novo." : "Perfil ocultado.")}>
+      <div className={`${css.lado} ${css.tres}`}>
+        <Link href={`/p/${p.id}`} className={css.claro}>Ver perfil</Link>
+        <button className={css.claro} onClick={() => atualizar(p.id, { teste_ate: somarDias(p.teste_ate >= hoje ? p.teste_ate : hoje, 30) }, "Teste estendido em 30 dias.")}>Mais 30 dias</button>
+        <button className={`${css.claro} ${p.oculto ? "" : css.textoPerigo}`} onClick={() => atualizar(p.id, { oculto: !p.oculto }, p.oculto ? "Perfil visível de novo." : "Perfil ocultado.")}>
           {p.oculto ? "Mostrar" : "Ocultar"}
         </button>
       </div>
@@ -238,11 +238,11 @@ function Moradores() {
   if (!lista) return <Carregando />;
   if (!lista.length) return <Vazio titulo="Nenhum morador cadastrado" />;
   return (
-    <section className={css.bloco}>
+    <section>
       <div className={css.titulo}><h2>{plural(lista.length, "morador", "moradores")}</h2></div>
-      <ul className={css.linhas}>
+      <ul className={css.grupo}>
         {lista.map((m) => (
-          <li key={m.id}>
+          <li key={m.id} className={css.oferta}>
             <div><h3>{m.nome}</h3><p>Torre {m.torre ?? "–"}, apto {m.apto ?? "–"}</p>{m.is_admin && <Estado cor="verde">Admin</Estado>}</div>
             <p>{dataCurta(m.created_at)}</p>
           </li>
@@ -272,36 +272,36 @@ function ReservasAdmin() {
   return (
     <>
       {res.length === 0 ? <Vazio titulo="Nenhuma reserva ainda" /> : (
-        <section className={css.bloco}>
-          <div className={css.titulo}><h2>Reservas</h2><span className={css.data}>{res.length}</span></div>
-          <ul className={css.linhas}>
+        <section>
+          <div className={css.titulo}><h2>Reservas</h2><span>{res.length}</span></div>
+          <ul className={css.grupo}>
             {res.map((r) => (
-              <li key={r.id}>
+              <li key={r.id} className={css.oferta}>
                 <div>
                   <h3>{r.servico?.nome}</h3>
                   <p>{dataCurta(r.inicio)} às {hora(r.inicio)}</p>
                   <p>{r.prof?.perfil.nome} para {r.vizinho?.nome}, torre {r.torre}, apto {r.apto}</p>
                   <Estado cor={STATUS_RESERVA[r.status]?.cor}>{r.cancelada_tarde ? "Cancelada em cima da hora" : STATUS_RESERVA[r.status]?.rotulo ?? r.status}</Estado>
                 </div>
-                <strong className={css.valor}>{dinheiro(r.preco)}</strong>
+                <strong>{dinheiro(r.preco)}</strong>
               </li>
             ))}
           </ul>
         </section>
       )}
       {enc.length === 0 ? <Vazio titulo="Nenhuma encomenda ainda" /> : (
-        <section className={css.bloco}>
-          <div className={css.titulo}><h2>Encomendas</h2><span className={css.data}>{enc.length}</span></div>
-          <ul className={css.linhas}>
+        <section>
+          <div className={css.titulo}><h2>Encomendas</h2><span>{enc.length}</span></div>
+          <ul className={css.grupo}>
             {enc.map((e) => (
-              <li key={e.id}>
+              <li key={e.id} className={css.oferta}>
                 <div>
                   <h3>{e.produto?.nome}</h3>
                   <p>Entrega em {dataCurta(instante(e.data_entrega, "12:00"))}</p>
                   <p>{e.prof?.perfil.nome} para {e.vizinho?.nome}</p>
                   <Estado cor={STATUS_ENCOMENDA[e.status]?.cor}>{STATUS_ENCOMENDA[e.status]?.rotulo ?? e.status}</Estado>
                 </div>
-                <strong className={css.valor}>{e.preco != null ? dinheiro(e.preco) : "–"}</strong>
+                <strong>{e.preco != null ? dinheiro(e.preco) : "–"}</strong>
               </li>
             ))}
           </ul>
@@ -324,11 +324,11 @@ function OrcamentosAdmin() {
   if (!lista.length) return <Vazio titulo="Nenhum pedido de orçamento ainda" texto="Os moradores pedem orçamento em Reservas, na aba Orçamentos, ou quando não acham o que procuram na busca." />;
   const agora = Date.now();
   return (
-    <section className={css.bloco}>
-      <div className={css.titulo}><h2>Pedidos de orçamento</h2><span className={css.data}>{lista.length}</span></div>
-      <ul className={css.linhas}>
+    <section>
+      <div className={css.titulo}><h2>Pedidos de orçamento</h2><span>{lista.length}</span></div>
+      <ul className={css.grupo}>
         {lista.map((p) => (
-          <li key={p.id}>
+          <li key={p.id} className={css.oferta}>
             <div>
               <h3>{p.titulo}</h3>
               <p>{p.categoria?.nome}, {dataCurta(p.created_at)}</p>
@@ -338,7 +338,7 @@ function OrcamentosAdmin() {
                 : new Date(p.expira_em).getTime() < agora ? <Estado>Expirado</Estado>
                 : <Estado cor="amarela">Aberto</Estado>}
             </div>
-            <p className={css.valor}>{plural(p.propostas.length, "proposta", "propostas")}</p>
+            <p>{plural(p.propostas.length, "proposta", "propostas")}</p>
           </li>
         ))}
       </ul>
@@ -363,18 +363,18 @@ function Cobrancas({ setMsg }: { setMsg: (m: Msg) => void }) {
   if (!lista) return <Carregando />;
   if (!lista.length) return <Vazio titulo="Nenhuma cobrança ainda" texto="Aparecem quando um profissional Flex atende um cliente novo ou quando vence a mensalidade Pro (sempre depois dos 2 meses grátis)." />;
   return (
-    <section className={css.bloco}>
-      <div className={css.titulo}><h2>Cobranças</h2><span className={css.data}>{lista.length}</span></div>
-      <ul className={css.linhas}>
+    <section>
+      <div className={css.titulo}><h2>Cobranças</h2><span>{lista.length}</span></div>
+      <ul className={css.grupo}>
         {lista.map((c) => (
-          <li key={c.id}>
+          <li key={c.id} className={css.oferta}>
             <div>
               <h3>{c.prof?.perfil.nome}</h3>
-              <p><strong>{dinheiro(c.valor)}</strong>, {c.tipo === "pro_mensal" ? `mensalidade ${c.referencia ?? ""}` : "cliente novo (Flex)"}</p>
+              <p><b>{dinheiro(c.valor)}</b>, {c.tipo === "pro_mensal" ? `mensalidade ${c.referencia ?? ""}` : "cliente novo (Flex)"}</p>
               <p>Gerada em {dataCurta(c.created_at)}</p>
               {c.pago ? <Estado cor="verde">Pago {c.pago_em && `em ${dataCurta(c.pago_em)}`}</Estado> : <Estado cor="amarela">Pendente</Estado>}
             </div>
-            <button className={c.pago ? css.linkVerde : css.reservar} onClick={() => marcar(c)}>{c.pago ? "Desfazer" : "Marcar pago"}</button>
+            <button className={c.pago ? css.acao : css.pilula} onClick={() => marcar(c)}>{c.pago ? "Desfazer" : "Marcar pago"}</button>
           </li>
         ))}
       </ul>
@@ -394,15 +394,15 @@ function Denuncias({ setMsg }: { setMsg: (m: Msg) => void }) {
   if (!lista) return <Carregando />;
   if (!lista.length) return <Vazio titulo="Nenhuma denúncia" />;
   return lista.map((d) => (
-    <section key={d.id} className={`${css.bloco} ${css.reserva} ${d.resolvida ? css.apagada : ""}`}>
-      <div>
-        <p><strong>{d.autor?.nome}</strong> denunciou <strong>{d.alvo?.nome}</strong></p>
-        <p className={css.data}>{dataCurta(d.created_at)}{d.resolvida && ", resolvida"}</p>
+    <section key={d.id} className={`${css.reserva} ${css.proposta} ${d.resolvida ? css.apagada : ""}`}>
+      <div className={css.atender}>
+        <p><b>{d.autor?.nome}</b> denunciou <b>{d.alvo?.nome}</b></p>
+        <p>{dataCurta(d.created_at)}{d.resolvida && ", resolvida"}</p>
       </div>
-      <p className={css.bio}>{d.motivo}</p>
-      <div className={css.acoes}>
-        {d.alvo?.tipo === "profissional" && <Link href={`/p/${d.alvo_id}`} className={css.botaoContorno}>Ver perfil</Link>}
-        <button className={d.resolvida ? css.botaoContorno : css.botao} onClick={async () => {
+      <p className={css.descricao}>{d.motivo}</p>
+      <div className={css.lado}>
+        {d.alvo?.tipo === "profissional" && <Link href={`/p/${d.alvo_id}`} className={css.claro}>Ver perfil</Link>}
+        <button className={d.resolvida ? css.claro : css.cheio} onClick={async () => {
           const { error } = await supabase().from("denuncias").update({ resolvida: !d.resolvida }).eq("id", d.id);
           setMsg(error ? { tipo: "erro", texto: mensagemErro(error) } : { tipo: "ok", texto: d.resolvida ? "Reaberta." : "Marcada como resolvida." });
           carregar();
@@ -447,23 +447,25 @@ function Condominio({ setMsg }: { setMsg: (m: Msg) => void }) {
   return (
     <>
       {recintos.map((r) => (
-        <section key={r.id} className={`${css.bloco} ${css.formulario}`}>
-          <div>
-            <label htmlFor={`nome-${r.id}`}>Nome do condomínio</label>
-            <input id={`nome-${r.id}`} defaultValue={r.nome} onBlur={(e) => e.target.value.trim() && e.target.value !== r.nome && renomear(r.id, e.target.value.trim())} />
+        <section key={r.id} className={css.grupo}>
+          <div className={css.campos}>
+            <div>
+              <label htmlFor={`nome-${r.id}`}>Nome do condomínio</label>
+              <input id={`nome-${r.id}`} defaultValue={r.nome} onBlur={(e) => e.target.value.trim() && e.target.value !== r.nome && renomear(r.id, e.target.value.trim())} />
+            </div>
           </div>
-          <div>
-            <div className={css.codigo}><span>Código dos moradores</span><strong>{r.codigo}</strong></div>
-            <p className={css.ajuda}>Troque o código se ele vazar para fora do condomínio. Quem já se cadastrou não é afetado.</p>
+          <div className={`${css.codigo} ${css.depois}`}><span>Código dos moradores</span><strong>{r.codigo}</strong></div>
+          <div className={`${css.campos} ${css.depois}`}>
+            <p>Troque o código se ele vazar para fora do condomínio. Quem já se cadastrou não é afetado.</p>
+            <button className={css.claro} onClick={() => novoCodigo(r.id)}>Gerar novo código</button>
           </div>
-          <button className={css.botaoContorno} onClick={() => novoCodigo(r.id)}>Gerar novo código</button>
         </section>
       ))}
-      <section className={`${css.bloco} ${css.formulario}`}>
+      <section className={`${css.grupo} ${css.campos}`}>
         <h2>Pix para receber dos profissionais</h2>
         <div><label htmlFor="pix-chave">Chave Pix</label><input id="pix-chave" value={pix.chave} onChange={(e) => setPix({ ...pix, chave: e.target.value })} placeholder="E-mail, celular ou chave aleatória" /></div>
         <div><label htmlFor="pix-nome">Nome do titular</label><input id="pix-nome" value={pix.nome} onChange={(e) => setPix({ ...pix, nome: e.target.value })} /></div>
-        <button className={css.botao} onClick={salvarPix}>Salvar Pix</button>
+        <button className={css.cheio} onClick={salvarPix}>Salvar Pix</button>
       </section>
     </>
   );

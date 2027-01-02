@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase, mensagemErro } from "@/lib/supabase";
@@ -10,11 +10,11 @@ import { estadoPush } from "@/lib/push";
 import { useAuth } from "@/components/Auth";
 import { AtivarAvisos, Sino } from "@/components/Avisos";
 import { Carregando, Folha, I } from "@/components/UI";
-import { IconeMarca, IconeVoltar } from "@/components/Icones";
+import { IconeMarca } from "@/components/Icones";
 import { Recado, type Msg } from "@/components/Recado";
-import css from "@/components/Telas.module.css";
+import css from "@/components/Visual.module.css";
 import { plural } from "@/lib/estatisticas";
-import { dataCurta, dataSP, dinheiro, diaLongo, hora, instante, somarDias } from "@/lib/formatos";
+import { dataCurta, dataSP, diaLongo, hora, instante, precoCurto, somarDias } from "@/lib/formatos";
 import type { Encomenda, Reserva } from "@/lib/tipos";
 
 const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -117,13 +117,10 @@ export function Agenda() {
   }
 
   const cabecalho = (
-    <header className={css.cabecalho}>
-      <div className={css.barra}>
-        <div className={css.marca}><IconeMarca tamanho={26} /> Cerquita</div>
-        <Sino claro />
-      </div>
-      <h1 className={css.ola}>Olá, {perfil?.nome.split(" ")[0]}</h1>
-    </header>
+    <>
+      <div className={css.barra}><div className={css.marca}><IconeMarca tamanho={26} /> Cerquita</div><Sino claro /></div>
+      <header className={`${css.topo} ${css.soTitulo}`}><h1>Olá, {perfil?.nome.split(" ")[0]}</h1></header>
+    </>
   );
 
   if (reservas === null) return <div className={css.tela}>{cabecalho}<Carregando /></div>;
@@ -152,7 +149,7 @@ export function Agenda() {
   const aceitas = encomendas.filter((e) => e.status === "aceita");
 
   const cliente = (id: string, v: Viz) => (
-    <button className={css.cliente} onClick={() => abrirFicha(id, v)}>{v?.nome} <span>Ver ficha</span></button>
+    <button className={css.cliente} onClick={() => abrirFicha(id, v)}><strong>{v?.nome}</strong><span>Ver ficha</span></button>
   );
 
   return (
@@ -160,144 +157,152 @@ export function Agenda() {
       {cabecalho}
       <Recado msg={msg} setMsg={setMsg} />
 
-      {(prof?.oculto || prof?.plano === "teste" || emTeste) && (
-        <section className={css.bloco}>
-          {prof?.oculto && <p className={`${css.informe} ${css.alerta}`}>Seu perfil está oculto pela equipe do Cerquita. Fale com a gente.</p>}
-          {emTeste && testeAte
-            ? <p className={css.informe}>Período grátis até <strong>{dataCurta(testeAte)}</strong>. <Link href="/perfil#plano" className={css.linkTexto}>Escolher plano</Link></p>
-            : prof?.plano === "teste" && <p className={`${css.informe} ${css.alerta}`}>Seu período grátis acabou. <Link href="/perfil#plano" className={css.linkTexto}>Escolha Flex ou Pro</Link> para continuar recebendo clientes.</p>}
-        </section>
-      )}
+      {prof?.oculto && <div className="aviso aviso-erro">Seu perfil está oculto pela equipe do Cerquita. Fale com a gente.</div>}
 
-      {(orcamentos > 0 || espera > 0) && (
-        <section className={`${css.bloco} ${css.chamadas}`}>
+      {(prof?.plano === "teste" || emTeste || orcamentos > 0 || espera > 0) && (
+        <ul className={css.grupo}>
+          {(prof?.plano === "teste" || emTeste) && (
+            <li>
+              <Link href="/perfil#plano" className={css.linha}>
+                {I.cartao}
+                {emTeste && testeAte
+                  ? <div><h3>Período grátis até {dataCurta(testeAte)}</h3><p>Escolher plano</p></div>
+                  : <div><h3>Seu período grátis acabou</h3><p>Escolha Flex ou Pro para continuar recebendo clientes.</p></div>}
+                {I.seta}
+              </Link>
+            </li>
+          )}
           {orcamentos > 0 && (
-            <Link href="/orcamentos">
-              {I.lista}
-              <span><strong>{plural(orcamentos, "pedido de orçamento", "pedidos de orçamento")} esperando proposta</strong>Moradores precisando de alguém da sua área.</span>
-              <IconeVoltar />
-            </Link>
+            <li>
+              <Link href="/orcamentos" className={css.linha}>
+                {I.lista}
+                <div><h3>{plural(orcamentos, "pedido de orçamento", "pedidos de orçamento")} esperando proposta</h3><p>Moradores precisando de alguém da sua área.</p></div>
+                {I.seta}
+              </Link>
+            </li>
           )}
           {espera > 0 && (
-            <Link href="/horarios">
-              {I.relogio}
-              <span><strong>{plural(espera, "vizinho", "vizinhos")} na lista de espera</strong>Seus dias estão lotados. Abrir mais horários?</span>
-              <IconeVoltar />
-            </Link>
+            <li>
+              <Link href="/horarios" className={css.linha}>
+                {I.relogio}
+                <div><h3>{plural(espera, "vizinho", "vizinhos")} na lista de espera</h3><p>Seus dias estão lotados. Abrir mais horários?</p></div>
+                {I.seta}
+              </Link>
+            </li>
           )}
-        </section>
+        </ul>
       )}
 
-      {(pendentes.length > 0 || solicitadas.length > 0) && <h2 className={css.tituloSolto}>Pedidos para responder</h2>}
+      {(pendentes.length > 0 || solicitadas.length > 0) && <div className={css.titulo}><h2>Pedidos para responder</h2></div>}
       {pendentes.map((r) => (
-        <section key={r.id} className={`${css.bloco} ${css.reserva}`}>
-          <div className={css.servicoPreco}><h3>{r.servico?.nome}</h3><strong>{dinheiro(r.preco)}</strong></div>
-          <div className={css.quando}>
-            <p>{maiuscula(diaLongo(r.inicio))} às <strong>{hora(r.inicio)}</strong></p>
-            {r.grupo_recorrencia && <p className={css.data}>Horário que se repete</p>}
-            {cliente(r.vizinho_id, r.vizinho)}
-            <p>Torre {r.torre}, apto {r.apto}</p>
-          </div>
-          {r.observacoes && <p className={css.detalhes}>“{r.observacoes}”</p>}
-          <div className={css.acoes}>
-            <button className={css.botao} onClick={() => rodar(() => supabase().rpc("responder_reserva", { p_id: r.id, p_aceitar: true }), "Reserva confirmada.")}>Aceitar</button>
-            <button className={`${css.botaoContorno} ${css.perigo}`} onClick={() => rodar(() => supabase().rpc("responder_reserva", { p_id: r.id, p_aceitar: false }), "Reserva recusada.")}>Recusar</button>
+        <section key={r.id} className={`${css.reserva} ${css.atender}`}>
+          <div className={css.cabeca}><h3>{r.servico?.nome}</h3><strong>{precoCurto(r.preco)}</strong></div>
+          <p><b>{maiuscula(diaLongo(r.inicio))} às {hora(r.inicio)}</b></p>
+          <p>Torre {r.torre}, apto {r.apto}{r.grupo_recorrencia && ", horário que se repete"}</p>
+          {cliente(r.vizinho_id, r.vizinho)}
+          {r.observacoes && <p className={css.obs}>“{r.observacoes}”</p>}
+          <div className={css.lado}>
+            <button className={css.claro} onClick={() => rodar(() => supabase().rpc("responder_reserva", { p_id: r.id, p_aceitar: false }), "Reserva recusada.")}>Recusar</button>
+            <button className={css.cheio} onClick={() => rodar(() => supabase().rpc("responder_reserva", { p_id: r.id, p_aceitar: true }), "Reserva confirmada.")}>Aceitar</button>
           </div>
         </section>
       ))}
       {solicitadas.map((e) => (
-        <section key={e.id} className={`${css.bloco} ${css.reserva}`}>
-          <div className={css.servicoPreco}><h3>Encomenda: {e.produto?.nome}</h3>{e.preco != null && <strong>{dinheiro(e.preco)}</strong>}</div>
-          <div className={css.quando}>
-            <p>Entrega em <strong>{dataCurta(instante(e.data_entrega, "12:00"))}</strong></p>
-            {cliente(e.vizinho_id, e.vizinho)}
-            <p>Torre {e.vizinho?.torre}, apto {e.vizinho?.apto}</p>
+        <section key={e.id} className={`${css.reserva} ${css.atender}`}>
+          <div className={css.cabeca}><h3>Encomenda: {e.produto?.nome}</h3>{e.preco != null && <strong>{precoCurto(e.preco)}</strong>}</div>
+          <p><b>Entrega em {dataCurta(instante(e.data_entrega, "12:00"))}</b></p>
+          <p>Torre {e.vizinho?.torre}, apto {e.vizinho?.apto}</p>
+          {cliente(e.vizinho_id, e.vizinho)}
+          {e.detalhes && <p className={css.obs}>{e.detalhes}</p>}
+          <div className={css.lado}>
+            <button className={css.claro} onClick={() => rodar(() => supabase().rpc("atualizar_encomenda", { p_id: e.id, p_status: "recusada" }), "Encomenda recusada.")}>Recusar</button>
+            <button className={css.cheio} onClick={() => setPrecoEnc({ e, valor: String(e.preco ?? "") })}>Aceitar</button>
           </div>
-          {e.detalhes && <p className={css.detalhes}>{e.detalhes}</p>}
-          <div className={css.acoes}>
-            <button className={css.botao} onClick={() => setPrecoEnc({ e, valor: String(e.preco ?? "") })}>Aceitar</button>
-            <button className={`${css.botaoContorno} ${css.perigo}`} onClick={() => rodar(() => supabase().rpc("atualizar_encomenda", { p_id: e.id, p_status: "recusada" }), "Encomenda recusada.")}>Recusar</button>
-            <button className={css.botaoContorno} onClick={() => conversar(e.vizinho_id)}>Mensagem</button>
-          </div>
+          <button className={css.discreto} onClick={() => conversar(e.vizinho_id)}>{I.chat} Enviar mensagem</button>
         </section>
       ))}
 
-      <h2 className={css.tituloSolto}>Agenda</h2>
+      <div className={css.titulo}><h2>Agenda</h2></div>
       {Object.keys(porDia).length === 0 ? (
-        <section className={`${css.bloco} ${css.vazio}`}><strong>Nenhum atendimento confirmado</strong><p>Quando você aceitar um pedido, ele aparece aqui.</p></section>
+        <section className={`${css.grupo} ${css.vazio}`}><strong>Nenhum atendimento confirmado</strong><p>Quando você aceitar um pedido, ele aparece aqui.</p></section>
       ) : Object.entries(porDia).map(([dia, lista]) => (
-        <section key={dia} className={css.bloco}>
-          <h3 className={css.diaAgenda}>{dia === hoje ? "Hoje" : dia === somarDias(hoje, 1) ? "Amanhã" : maiuscula(diaLongo(instante(dia, "12:00")))}</h3>
-          {lista.map((r) => {
-            const inicio = new Date(r.inicio).getTime();
-            const comecou = inicio <= agora;
-            const perto = inicio - agora < 24 * 3600_000;
-            return (
-              <article key={r.id} className={css.atendimento}>
-                <div className={css.horaAgenda}><strong>{hora(r.inicio)}</strong>até {hora(r.fim)}</div>
-                <div className={css.quando}>
-                  <div className={css.servicoPreco}><h4>{r.servico?.nome}</h4><strong>{dinheiro(r.preco)}</strong></div>
-                  {cliente(r.vizinho_id, r.vizinho)}
-                  <p>Torre {r.torre}, apto {r.apto}</p>
-                  {r.observacoes && <p className={css.detalhes}>“{r.observacoes}”</p>}
-                  {r.confirmada_vizinho_em ? <p className={`${css.estado} ${css.verde}`}>Cliente confirmou presença</p>
-                    : perto && !comecou ? <p className={`${css.estado} ${css.amarela}`}>Cliente ainda não confirmou</p>
-                    : <p className={css.estado}>Reserva confirmada</p>}
-                  {r.grupo_recorrencia && <p className={css.data}>Horário que se repete</p>}
-                </div>
-                <div className={css.acoes}>
+        <Fragment key={dia}>
+          <h3 className={css.periodo}>{dia === hoje ? "Hoje" : dia === somarDias(hoje, 1) ? "Amanhã" : maiuscula(diaLongo(instante(dia, "12:00")))}</h3>
+          <div className={css.grupo}>
+            {lista.map((r) => {
+              const inicio = new Date(r.inicio).getTime();
+              const comecou = inicio <= agora;
+              const perto = inicio - agora < 24 * 3600_000;
+              return (
+                <article key={r.id} className={css.atendimento}>
+                  <div className={css.horaAgenda}><strong>{hora(r.inicio)}</strong>até {hora(r.fim)}</div>
+                  <div className={css.atender}>
+                    <div className={css.cabeca}><h4>{r.servico?.nome}</h4><strong>{precoCurto(r.preco)}</strong></div>
+                    <p>Torre {r.torre}, apto {r.apto}{r.grupo_recorrencia && ", horário que se repete"}</p>
+                    <div className={css.estado}>
+                      {r.confirmada_vizinho_em ? <strong className={css.verde}>Cliente confirmou presença</strong>
+                        : perto && !comecou ? <strong className={css.amarela}>Cliente ainda não confirmou</strong>
+                        : <strong>Reserva confirmada</strong>}
+                    </div>
+                    {cliente(r.vizinho_id, r.vizinho)}
+                    {r.observacoes && <p className={css.obs}>“{r.observacoes}”</p>}
+                  </div>
+                  <div className={css.lado}>
+                    {comecou ? (
+                      <>
+                        <button className={`${css.claro} ${css.textoPerigo}`} onClick={() => setConfirmar({ titulo: "O cliente não estava em casa?", texto: "Fica registrado como penalização para o cliente.", ok: "Registrado.", acao: () => supabase().rpc("finalizar_reserva", { p_id: r.id, p_status: "ausencia_cliente" }) })}>Cliente ausente</button>
+                        <button className={css.cheio} onClick={() => rodar(() => supabase().rpc("finalizar_reserva", { p_id: r.id, p_status: "concluida" }), "Atendimento concluído.")}>Concluído</button>
+                      </>
+                    ) : (
+                      <>
+                        <button className={`${css.claro} ${css.textoPerigo}`} onClick={() => setConfirmar({
+                          titulo: "Cancelar este atendimento?",
+                          texto: inicio - agora < 12 * 3600_000 ? "Faltam menos de 12 horas: vai contar como penalização para você." : undefined,
+                          ok: "Atendimento cancelado.", acao: () => supabase().rpc("cancelar_reserva", { p_id: r.id }),
+                        })}>Cancelar</button>
+                        <button className={css.claro} onClick={() => conversar(r.vizinho_id)}>Mensagem</button>
+                      </>
+                    )}
+                  </div>
                   {comecou ? (
-                    <>
-                      <button className={css.botao} onClick={() => rodar(() => supabase().rpc("finalizar_reserva", { p_id: r.id, p_status: "concluida" }), "Atendimento concluído.")}>Concluído</button>
-                      <button className={`${css.botaoContorno} ${css.perigo}`} onClick={() => setConfirmar({ titulo: "O cliente não estava em casa?", texto: "Fica registrado como penalização para o cliente.", ok: "Registrado.", acao: () => supabase().rpc("finalizar_reserva", { p_id: r.id, p_status: "ausencia_cliente" }) })}>Cliente ausente</button>
-                    </>
+                    <button className={css.discreto} onClick={() => conversar(r.vizinho_id)}>{I.chat} Enviar mensagem</button>
                   ) : (
-                    <button className={`${css.botaoContorno} ${css.perigo}`} onClick={() => setConfirmar({
-                      titulo: "Cancelar este atendimento?",
-                      texto: inicio - agora < 12 * 3600_000 ? "Faltam menos de 12 horas: vai contar como penalização para você." : undefined,
-                      ok: "Atendimento cancelado.", acao: () => supabase().rpc("cancelar_reserva", { p_id: r.id }),
-                    })}>Cancelar</button>
+                    <button className={css.discreto} onClick={() => adicionarAoCalendario({
+                      uid: r.id, titulo: `${r.servico?.nome} · ${r.vizinho?.nome ?? "cliente"}`, inicio: r.inicio, fim: r.fim,
+                      descricao: "Atendimento pelo Cerquita", local: `Torre ${r.torre}, apto ${r.apto}`,
+                    })}>{I.calendario} Adicionar ao calendário</button>
                   )}
-                  <button className={css.botaoContorno} onClick={() => conversar(r.vizinho_id)}>Mensagem</button>
-                </div>
-                {!comecou && (
-                  <button className={css.linkIcone} onClick={() => adicionarAoCalendario({
-                    uid: r.id, titulo: `${r.servico?.nome} · ${r.vizinho?.nome ?? "cliente"}`, inicio: r.inicio, fim: r.fim,
-                    descricao: "Atendimento pelo Cerquita", local: `Torre ${r.torre}, apto ${r.apto}`,
-                  })}>{I.calendario} Adicionar ao calendário</button>
-                )}
-              </article>
-            );
-          })}
-        </section>
+                </article>
+              );
+            })}
+          </div>
+        </Fragment>
       ))}
 
-      {aceitas.length > 0 && <h2 className={css.tituloSolto}>Encomendas para entregar</h2>}
+      {aceitas.length > 0 && <div className={css.titulo}><h2>Encomendas para entregar</h2></div>}
       {aceitas.map((e) => (
-        <section key={e.id} className={`${css.bloco} ${css.reserva}`}>
-          <div className={css.servicoPreco}><h3>{e.produto?.nome}</h3>{e.preco != null && <strong>{dinheiro(e.preco)}</strong>}</div>
-          <div className={css.quando}>
-            <p>Entrega em <strong>{dataCurta(instante(e.data_entrega, "12:00"))}</strong></p>
-            {cliente(e.vizinho_id, e.vizinho)}
-            <p>Torre {e.vizinho?.torre}, apto {e.vizinho?.apto}</p>
+        <section key={e.id} className={`${css.reserva} ${css.atender}`}>
+          <div className={css.cabeca}><h3>{e.produto?.nome}</h3>{e.preco != null && <strong>{precoCurto(e.preco)}</strong>}</div>
+          <p><b>Entrega em {dataCurta(instante(e.data_entrega, "12:00"))}</b></p>
+          <p>Torre {e.vizinho?.torre}, apto {e.vizinho?.apto}</p>
+          {cliente(e.vizinho_id, e.vizinho)}
+          {e.detalhes && <p className={css.obs}>{e.detalhes}</p>}
+          <div className={css.lado}>
+            <button className={`${css.claro} ${css.textoPerigo}`} onClick={() => setConfirmar({ titulo: "Cancelar esta encomenda?", ok: "Encomenda cancelada.", acao: () => supabase().rpc("atualizar_encomenda", { p_id: e.id, p_status: "cancelada" }) })}>Cancelar</button>
+            <button className={css.cheio} onClick={() => rodar(() => supabase().rpc("atualizar_encomenda", { p_id: e.id, p_status: "entregue" }), "Encomenda entregue.")}>Entregue</button>
           </div>
-          {e.detalhes && <p className={css.detalhes}>{e.detalhes}</p>}
-          <div className={css.acoes}>
-            <button className={css.botao} onClick={() => rodar(() => supabase().rpc("atualizar_encomenda", { p_id: e.id, p_status: "entregue" }), "Encomenda entregue.")}>Entregue</button>
-            <button className={`${css.botaoContorno} ${css.perigo}`} onClick={() => setConfirmar({ titulo: "Cancelar esta encomenda?", ok: "Encomenda cancelada.", acao: () => supabase().rpc("atualizar_encomenda", { p_id: e.id, p_status: "cancelada" }) })}>Cancelar</button>
-            <button className={css.botaoContorno} onClick={() => conversar(e.vizinho_id)}>Mensagem</button>
-          </div>
+          <button className={css.discreto} onClick={() => conversar(e.vizinho_id)}>{I.chat} Enviar mensagem</button>
         </section>
       ))}
 
       {faltam.length > 0 && (
-        <section className={css.bloco}>
-          <div className={css.titulo}><h2>Complete seu perfil</h2><span className={css.data}>{passos.length - faltam.length} de {passos.length}</span></div>
-          <p className={css.falta}>{!tem.servicos || !tem.horarios ? "Os moradores só conseguem reservar quando você tem serviços e horários." : "Perfis completos passam mais confiança aos moradores."}</p>
-          <ul className={`${css.linhas} ${css.passos}`}>
-            {faltam.map((p) => <li key={p.texto}><Link href={p.link}>{p.texto}<IconeVoltar /></Link></li>)}
+        <>
+          <div className={css.titulo}><h2>Complete seu perfil</h2><span>{passos.length - faltam.length} de {passos.length}</span></div>
+          <ul className={css.grupo}>
+            {faltam.map((p) => <li key={p.texto}><Link href={p.link} className={`${css.linha} ${css.pedido}`}>{p.texto}{I.seta}</Link></li>)}
           </ul>
-        </section>
+          <p className={css.nota}>{!tem.servicos || !tem.horarios ? "Os moradores só conseguem reservar quando você tem serviços e horários." : "Perfis completos passam mais confiança aos moradores."}</p>
+        </>
       )}
 
       <AtivarAvisos />
@@ -307,34 +312,37 @@ export function Agenda() {
           <>
             <h2>{confirmar.titulo}</h2>
             {confirmar.texto && <p>{confirmar.texto}</p>}
-            <div className={css.folhaBotoes}>
-              <button className={`${css.botao} ${css.perigoCheio}`} onClick={() => rodar(confirmar.acao, confirmar.ok)}>Confirmar</button>
-              <button className={css.botaoContorno} onClick={() => setConfirmar(null)}>Voltar</button>
+            <div className={css.botoes}>
+              <button className={`${css.cheio} ${css.perigo}`} onClick={() => rodar(confirmar.acao, confirmar.ok)}>Confirmar</button>
+              <button className={css.claro} onClick={() => setConfirmar(null)}>Voltar</button>
             </div>
           </>
         )}
       </Folha>
       <Folha aberta={!!precoEnc} aoFechar={() => setPrecoEnc(null)}>
         {precoEnc && (
-          <div className={`${css.formulario} ${css.naFolha}`}>
+          <>
             <h2>Aceitar encomenda</h2>
             <p>Confirme o preço final para o cliente.</p>
             <div>
               <label htmlFor="preco">Preço (R$)</label>
               <input id="preco" inputMode="decimal" value={precoEnc.valor} onChange={(ev) => setPrecoEnc({ ...precoEnc, valor: ev.target.value })} />
             </div>
-            <button className={css.botao} onClick={() => rodar(() => supabase().rpc("atualizar_encomenda", {
-              p_id: precoEnc.e.id, p_status: "aceita", p_preco: Number(precoEnc.valor.replace(",", ".")) || null,
-            }), "Encomenda aceita.")}>Aceitar</button>
-          </div>
+            <div className={css.botoes}>
+              <button className={css.cheio} onClick={() => rodar(() => supabase().rpc("atualizar_encomenda", {
+                p_id: precoEnc.e.id, p_status: "aceita", p_preco: Number(precoEnc.valor.replace(",", ".")) || null,
+              }), "Encomenda aceita.")}>Aceitar</button>
+              <button className={css.claro} onClick={() => setPrecoEnc(null)}>Voltar</button>
+            </div>
+          </>
         )}
       </Folha>
       <Folha aberta={!!ficha} aoFechar={() => setFicha(null)}>
         {ficha && (
-          <div className={`${css.formulario} ${css.naFolha}`}>
+          <>
             <h2>{ficha.nome}</h2>
             <p>Torre {ficha.torre ?? "?"}, apto {ficha.apto ?? "?"}</p>
-            <div className={css.numeros}>
+            <div className={`${css.grupo} ${css.numeros}`}>
               <div><strong>{ficha.visitas ?? "…"}</strong>{ficha.visitas === 1 ? "atendimento" : "atendimentos"} com você</div>
               <div><strong>{ficha.ultima ? dataCurta(ficha.ultima) : "–"}</strong>último atendimento</div>
             </div>
@@ -344,9 +352,11 @@ export function Agenda() {
                 placeholder="Ex.: prefere esmalte claro, tem um cachorro, interfone com defeito…" />
             </div>
             {ficha.salvo && <div className="aviso aviso-ok" role="status">Anotação salva.</div>}
-            <button className={css.botao} onClick={salvarFicha}>Salvar anotação</button>
-            <button className={css.botaoContorno} onClick={() => { const v = ficha.vizinhoId; setFicha(null); conversar(v); }}>Mensagem</button>
-          </div>
+            <div className={css.botoes}>
+              <button className={css.cheio} onClick={salvarFicha}>Salvar anotação</button>
+              <button className={css.claro} onClick={() => { const v = ficha.vizinhoId; setFicha(null); conversar(v); }}>Mensagem</button>
+            </div>
+          </>
         )}
       </Folha>
     </div>

@@ -1,10 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/Auth";
-
-// Por enquanto só as telas que usam Telas.module.css têm esta fonte
-const fonteTelas = Schibsted_Grotesk({ subsets: ["latin"], variable: "--fonte-telas", preload: false });
 
 export const metadata: Metadata = {
   title: "Cerquita",
@@ -22,7 +18,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pt-BR" className={fonteTelas.variable}>
+    <html lang="pt-BR">
       <body>
         <AuthProvider>{children}</AuthProvider>
       </body>

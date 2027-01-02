@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import css from "@/components/Telas.module.css";
+import css from "@/components/Visual.module.css";
 
 export type Msg = { tipo: "ok" | "erro"; texto: string } | null;
 

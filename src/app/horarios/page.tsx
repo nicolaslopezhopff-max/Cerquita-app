@@ -5,8 +5,9 @@ import { supabase, mensagemErro } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Guarda } from "@/components/Guarda";
 import { Carregando, Casca, Folha, I } from "@/components/UI";
+import { IconeMarca } from "@/components/Icones";
 import { Recado, type Msg } from "@/components/Recado";
-import css from "@/components/Telas.module.css";
+import css from "@/components/Visual.module.css";
 import { DIAS_SEMANA, dataSP, diaCurto, hora, instante } from "@/lib/formatos";
 import type { Disponibilidade } from "@/lib/tipos";
 
@@ -75,7 +76,12 @@ function Conteudo() {
     setNovoBloq(null); carregar();
   }
 
-  const barra = <div className={`${css.barraPerfil} ${css.barraTitulo}`}><h1>Meus horários</h1></div>;
+  const barra = (
+    <>
+      <div className={css.barra}><div className={css.marca}><IconeMarca tamanho={26} /> Cerquita</div></div>
+      <header className={`${css.topo} ${css.soTitulo}`}><h1>Horários</h1></header>
+    </>
+  );
   if (!semana) return <Casca><div className={css.tela}>{barra}<Carregando /></div></Casca>;
 
   return (
@@ -84,12 +90,10 @@ function Conteudo() {
         {barra}
         <Recado msg={msg} setMsg={setMsg} />
 
-        <section className={css.bloco}>
-          <div className={css.titulo}><h2>Quando você atende</h2></div>
-          <p className={css.falta}>Os moradores só veem horários livres dentro destes períodos.</p>
-          <div className={css.semana}>
+        <div className={css.titulo}><h2>Quando você atende</h2></div>
+        <ul className={css.grupo}>
             {ORDEM.map((d) => (
-              <div key={d}>
+              <li key={d} className={css.diaSemana}>
                 <label className={css.chave}>
                   {DIAS_SEMANA[d]}
                   <input type="checkbox" checked={semana[d].length > 0}
@@ -104,41 +108,41 @@ function Conteudo() {
                   </div>
                 ))}
                 {semana[d].length > 0 && (
-                  <button className={css.linkVerde} onClick={() => setSemana({ ...semana, [d]: [...semana[d], { inicio: "14:00", fim: "18:00" }] })}>Adicionar outro período</button>
+                  <button className={css.outro} onClick={() => setSemana({ ...semana, [d]: [...semana[d], { inicio: "14:00", fim: "18:00" }] })}>Adicionar outro período</button>
                 )}
-              </div>
+              </li>
             ))}
-          </div>
-        </section>
+        </ul>
+        <p className={css.nota}>Os moradores só veem horários livres dentro destes períodos.</p>
 
-        <section className={`${css.bloco} ${css.formulario}`}>
+        <section className={`${css.grupo} ${css.campos}`}>
           <div>
             <label htmlFor="deslocamento">Tempo de deslocamento entre condomínios</label>
             <select id="deslocamento" value={deslocamento} onChange={(e) => setDeslocamento(Number(e.target.value))}>
               {[0, 10, 15, 20, 30, 45, 60].map((m) => <option key={m} value={m}>{m} min</option>)}
             </select>
-            <p className={css.ajuda}>Deixamos esse intervalo livre entre atendimentos em condomínios diferentes.</p>
+            <p>Deixamos esse intervalo livre entre atendimentos em condomínios diferentes.</p>
           </div>
-          <button className={css.botao} disabled={salvando} onClick={salvar}>{salvando ? "Salvando…" : "Salvar horários"}</button>
+          <button className={css.cheio} disabled={salvando} onClick={salvar}>{salvando ? "Salvando…" : "Salvar horários"}</button>
         </section>
 
-        <section className={css.bloco}>
+        <section>
           <div className={css.titulo}>
             <h2>Folgas e bloqueios</h2>
             <button onClick={() => setNovoBloq({ data: dataSP(), inteiro: true, de: "09:00", ate: "12:00", motivo: "" })}>Bloquear</button>
           </div>
-          {bloqueios.length === 0 ? <p className={css.semNada}>Nenhum bloqueio. Use para férias, consultas ou dias de folga.</p> : (
-            <ul className={css.linhas}>
+          {bloqueios.length === 0 ? <div className={`${css.grupo} ${css.vazio}`}><strong>Nenhum bloqueio</strong><p>Use para férias, consultas ou dias de folga.</p></div> : (
+            <ul className={css.grupo}>
               {bloqueios.map((b) => {
                 const dia = diaCurto(b.inicio), inteiro = hora(b.inicio) === "00:00" && hora(b.fim) === "23:59";
                 return (
-                  <li key={b.id}>
+                  <li key={b.id} className={css.oferta}>
                     <div>
                       <h3>{dia.charAt(0).toUpperCase() + dia.slice(1)}</h3>
                       <p>{inteiro ? "Dia inteiro" : `${hora(b.inicio)} às ${hora(b.fim)}`}</p>
                       {b.motivo && <p>{b.motivo}</p>}
                     </div>
-                    <button className={css.linkVerde} onClick={async () => { await supabase().from("bloqueios").delete().eq("id", b.id); carregar(); }}>Remover</button>
+                    <button className={css.acao} onClick={async () => { await supabase().from("bloqueios").delete().eq("id", b.id); carregar(); }}>Remover</button>
                   </li>
                 );
               })}
@@ -148,10 +152,10 @@ function Conteudo() {
 
         <Folha aberta={!!novoBloq} aoFechar={() => setNovoBloq(null)}>
           {novoBloq && (
-            <div className={`${css.formulario} ${css.naFolha}`}>
+            <>
               <h2>Bloquear horário</h2>
               <div><label htmlFor="b-dia">Dia</label><input id="b-dia" type="date" min={dataSP()} value={novoBloq.data} onChange={(e) => setNovoBloq({ ...novoBloq, data: e.target.value })} /></div>
-              <label className={css.chave}>Dia inteiro<input type="checkbox" checked={novoBloq.inteiro} onChange={(e) => setNovoBloq({ ...novoBloq, inteiro: e.target.checked })} /></label>
+              <div className={css.grupo}><label className={css.chave}>Dia inteiro<input type="checkbox" checked={novoBloq.inteiro} onChange={(e) => setNovoBloq({ ...novoBloq, inteiro: e.target.checked })} /></label></div>
               {!novoBloq.inteiro && (
                 <div className={css.faixa}>
                   <input type="time" aria-label="Início" value={novoBloq.de} onChange={(e) => setNovoBloq({ ...novoBloq, de: e.target.value })} />
@@ -160,8 +164,11 @@ function Conteudo() {
                 </div>
               )}
               <div><label htmlFor="b-motivo">Motivo (só você vê)</label><input id="b-motivo" value={novoBloq.motivo} onChange={(e) => setNovoBloq({ ...novoBloq, motivo: e.target.value })} /></div>
-              <button className={css.botao} onClick={adicionarBloqueio}>Bloquear</button>
-            </div>
+              <div className={css.botoes}>
+                <button className={css.cheio} onClick={adicionarBloqueio}>Bloquear</button>
+                <button className={css.claro} onClick={() => setNovoBloq(null)}>Voltar</button>
+              </div>
+            </>
           )}
         </Folha>
       </div>

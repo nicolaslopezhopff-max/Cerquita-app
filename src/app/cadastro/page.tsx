@@ -5,7 +5,7 @@ import Link from "next/link";
 import { supabase, mensagemErro } from "@/lib/supabase";
 import { Guarda } from "@/components/Guarda";
 import { Entrada } from "@/components/Entrada";
-import css from "@/components/Telas.module.css";
+import css from "@/components/Visual.module.css";
 import { BotaoGoogle, GOOGLE_ATIVO } from "@/components/BotaoGoogle";
 
 export default function Cadastro() {
@@ -37,15 +37,15 @@ export default function Cadastro() {
     <Guarda exige="deslogado">
       <Entrada>
         {enviado ? (
-          <section className={`${css.bloco} ${css.formulario}`}>
+          <section className={`${css.grupo} ${css.campos}`}>
             <h1>Confirme seu e-mail</h1>
-            <p className={css.bio}>Enviamos um link para <strong>{email}</strong>. Toque nele para ativar sua conta e continuar o cadastro.</p>
+            <p className={css.leitura}>Enviamos um link para <strong>{email}</strong>. Toque nele para ativar sua conta e continuar o cadastro.</p>
             <p>Não chegou? Confira a pasta de spam.</p>
-            <Link href="/entrar" className={css.botaoContorno}>Voltar para entrar</Link>
+            <Link href="/entrar" className={css.claro}>Voltar para entrar</Link>
           </section>
         ) : (
           <>
-            <form className={`${css.bloco} ${css.formulario}`} onSubmit={criar}>
+            <form className={`${css.grupo} ${css.campos}`} onSubmit={criar}>
               <h1>Criar conta</h1>
               <p>Primeiro sua conta; depois você escolhe se é morador ou profissional.</p>
               <div>
@@ -55,21 +55,21 @@ export default function Cadastro() {
               <div>
                 <label htmlFor="senha">Senha</label>
                 <input id="senha" type="password" autoComplete="new-password" required value={senha} onChange={(e) => setSenha(e.target.value)} />
-                <p className={css.ajuda}>Mínimo de 8 caracteres.</p>
+                <p>Mínimo de 8 caracteres.</p>
               </div>
               <div>
                 <label htmlFor="senha2">Repita a senha</label>
                 <input id="senha2" type="password" autoComplete="new-password" required value={senha2} onChange={(e) => setSenha2(e.target.value)} />
               </div>
               {erro && <div className="aviso aviso-erro" role="alert">{erro}</div>}
-              <button className={css.botao} disabled={enviando}>{enviando ? "Criando…" : "Criar conta"}</button>
+              <button className={css.cheio} disabled={enviando}>{enviando ? "Criando…" : "Criar conta"}</button>
               {GOOGLE_ATIVO && <div className="ou">ou</div>}
               <BotaoGoogle onErro={setErro} />
             </form>
 
-            <section className={`${css.bloco} ${css.pedir}`}>
+            <section className={`${css.grupo} ${css.oferta}`}>
               <strong>Já tem conta?</strong>
-              <Link href="/entrar" className={css.botaoContorno}>Entrar</Link>
+              <Link href="/entrar" className={css.pilula}>Entrar</Link>
             </section>
           </>
         )}

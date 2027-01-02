@@ -6,8 +6,9 @@ import { enviarFoto } from "@/lib/imagem";
 import { useAuth } from "@/components/Auth";
 import { Guarda } from "@/components/Guarda";
 import { estilo } from "@/components/Categorias";
-import { IconeCamera, IconeCasa, IconeMaleta, IconeVoltar } from "@/components/Icones";
-import css from "@/components/Telas.module.css";
+import { IconeCamera, IconeCasa, IconeMaleta, IconeMarca, IconeVoltar } from "@/components/Icones";
+import { I } from "@/components/UI";
+import css from "@/components/Visual.module.css";
 
 type Recinto = { id: string; nome: string };
 type Categoria = { id: number; nome: string; slug: string };
@@ -36,26 +37,33 @@ function Formulario() {
   return (
     <main className="tela">
       <div className={css.tela}>
-        <div className={`${css.barraPerfil} ${tipo ? "" : css.barraTitulo}`}>
-          {tipo && <button aria-label="Voltar" onClick={() => setTipo(null)}><IconeVoltar tamanho={26} /></button>}
-          <h1>{tipo === "vizinho" ? "Seus dados" : tipo ? "Perfil profissional" : "Bem-vindo ao Cerquita"}</h1>
-          <button className={css.sairBarra} onClick={sair}>Sair</button>
-        </div>
-
-        {!tipo && (
-          <section className={css.bloco}>
-            <div className={css.titulo}><h2>Como você vai usar o app?</h2></div>
-            <div className={css.perfis}>
-              <button onClick={() => setTipo("vizinho")}>
-                <IconeCasa tamanho={26} />
-                <span><strong>Sou morador</strong>Quero contratar serviços e fazer encomendas no meu condomínio.</span>
-              </button>
-              <button onClick={() => setTipo("profissional")}>
-                <IconeMaleta tamanho={26} />
-                <span><strong>Sou profissional</strong>Quero oferecer meus serviços aos moradores.</span>
-              </button>
-            </div>
-          </section>
+        {tipo ? (
+          <div className={`${css.barra} ${css.barraVoltar} ${css.comSair}`}>
+            <button aria-label="Voltar" onClick={() => setTipo(null)}><IconeVoltar tamanho={26} /></button>
+            <h1>{tipo === "vizinho" ? "Seus dados" : "Perfil profissional"}</h1>
+            <button className={css.barraLink} onClick={sair}>Sair</button>
+          </div>
+        ) : (
+          <>
+            <div className={css.barra}><div className={css.marca}><IconeMarca tamanho={26} /> Cerquita</div><button className={css.barraLink} onClick={sair}>Sair</button></div>
+            <header className={`${css.topo} ${css.soTitulo}`}><h1>Como você vai usar o app?</h1></header>
+            <ul className={css.grupo}>
+              <li>
+                <button className={css.opcao} onClick={() => setTipo("vizinho")}>
+                  <IconeCasa tamanho={26} />
+                  <span><strong>Sou morador</strong>Quero contratar serviços e fazer encomendas no meu condomínio.</span>
+                  {I.seta}
+                </button>
+              </li>
+              <li>
+                <button className={css.opcao} onClick={() => setTipo("profissional")}>
+                  <IconeMaleta tamanho={26} />
+                  <span><strong>Sou profissional</strong>Quero oferecer meus serviços aos moradores.</span>
+                  {I.seta}
+                </button>
+              </li>
+            </ul>
+          </>
         )}
         {tipo === "vizinho" && <FormVizinho recintos={recintos} nomeInicial={nomeInicial} aoConcluir={recarregarPerfil} />}
         {tipo === "profissional" && <FormProfissional recintos={recintos} categorias={categorias} nomeInicial={nomeInicial} aoConcluir={recarregarPerfil} />}
@@ -87,7 +95,7 @@ function FormVizinho({ recintos, nomeInicial, aoConcluir }: { recintos: Recinto[
   }
 
   return (
-    <form className={`${css.bloco} ${css.formulario}`} onSubmit={enviar}>
+    <form className={`${css.grupo} ${css.campos}`} onSubmit={enviar}>
       {recintos.length === 1 && <h2>{recintos[0].nome}</h2>}
       <p>Só os profissionais com quem você marcar algo veem sua torre e seu apartamento.</p>
       <div>
@@ -107,7 +115,7 @@ function FormVizinho({ recintos, nomeInicial, aoConcluir }: { recintos: Recinto[
         <label htmlFor="codigo">Código do condomínio</label>
         <input id="codigo" required autoCapitalize="characters" autoComplete="off" value={codigo}
           onChange={(e) => setCodigo(e.target.value.toUpperCase())} style={{ letterSpacing: "0.12em", fontWeight: 600 }} />
-        <p className={css.ajuda}>Está nos cartazes dos elevadores e da portaria.</p>
+        <p>Está nos cartazes dos elevadores e da portaria.</p>
       </div>
       <div className={css.duplo}>
         <div>
@@ -120,7 +128,7 @@ function FormVizinho({ recintos, nomeInicial, aoConcluir }: { recintos: Recinto[
         </div>
       </div>
       {erro && <div className="aviso aviso-erro" role="alert">{erro}</div>}
-      <button className={css.botao} disabled={enviando}>{enviando ? "Salvando…" : "Concluir"}</button>
+      <button className={css.cheio} disabled={enviando}>{enviando ? "Salvando…" : "Concluir"}</button>
     </form>
   );
 }
@@ -169,50 +177,49 @@ function FormProfissional({ recintos, categorias, nomeInicial, aoConcluir }: {
   }
 
   return (
-    <form className={css.blocos} onSubmit={enviar}>
-      <section className={css.bloco}>
-        <p className={css.informe}><strong>Você tem 2 meses grátis.</strong> Depois escolhe entre Flex (R$ 10 por cliente novo) ou Pro (R$ 29 por mês).</p>
-      </section>
+    <form onSubmit={enviar}>
+      <p className={css.intro}><strong>Você tem 2 meses grátis.</strong> Depois escolhe entre Flex (R$ 10 por cliente novo) ou Pro (R$ 29 por mês).</p>
 
-      <section className={`${css.bloco} ${css.formulario}`}>
-        <h2>Como os clientes veem você</h2>
-        <div className={css.suaFoto}>
+      <div className={css.titulo}><h2>Como os clientes veem você</h2></div>
+      <section className={css.grupo}>
+        <div className={css.conta}>
           <button type="button" className={css.foto} style={previa ? { backgroundImage: `url(${previa})` } : undefined}
             onClick={() => entrada.current?.click()} aria-label="Escolher foto">
             {!previa && <IconeCamera />}
           </button>
           <div>
-            <span className={css.rotulo}>Sua foto</span>
-            <p className={css.data}>Os moradores confiam mais quando veem quem vai até a casa deles.</p>
-            <button type="button" className={css.linkVerde} onClick={() => entrada.current?.click()}>{previa ? "Trocar foto" : "Adicionar foto"}</button>
+            <p>Os moradores confiam mais quando veem quem vai até a casa deles.</p>
+            <button type="button" className={css.acao} onClick={() => entrada.current?.click()}>{previa ? "Trocar foto" : "Adicionar foto"}</button>
           </div>
           <input ref={entrada} type="file" accept="image/*" hidden style={{ display: "none" }} onChange={(e) => escolherFoto(e.target.files?.[0])} />
         </div>
-        <div>
-          <label htmlFor="nome">Nome</label>
-          <input id="nome" autoComplete="name" required value={nome} onChange={(e) => setNome(e.target.value)} />
+        <div className={`${css.campos} ${css.depois}`}>
+          <div>
+            <label htmlFor="nome">Nome</label>
+            <input id="nome" autoComplete="name" required value={nome} onChange={(e) => setNome(e.target.value)} />
+          </div>
         </div>
       </section>
 
-      <section className={css.bloco}>
+      <section>
         <div className={css.titulo}><h2>O que você faz?</h2></div>
         <div className={css.categorias}>
           {categorias.map((c) => (
-            <button type="button" key={c.id} aria-pressed={categoria === c.id} onClick={() => setCategoria(c.id)}>{estilo(c.slug).icone}{c.nome}</button>
+            <button type="button" key={c.id} aria-pressed={categoria === c.id} onClick={() => setCategoria(c.id)}><span>{estilo(c.slug).icone}</span>{c.nome}</button>
           ))}
         </div>
       </section>
 
       {recintos.length > 1 && (
-        <section className={`${css.bloco} ${css.formulario}`}>
-          <h2>Onde você atende?</h2>
-          <div className={css.opcoes}>
+        <section>
+          <div className={css.titulo}><h2>Onde você atende?</h2></div>
+          <div className={`${css.grupo} ${css.escolhas}`}>
             {recintos.map((r) => {
               const ativo = selecionados.includes(r.id);
               return (
                 <button type="button" key={r.id} aria-pressed={ativo}
                   onClick={() => setAtende(ativo ? selecionados.filter((x) => x !== r.id) : [...selecionados, r.id])}>
-                  {r.nome}
+                  {r.nome}{ativo && I.check}
                 </button>
               );
             })}
@@ -220,20 +227,20 @@ function FormProfissional({ recintos, categorias, nomeInicial, aoConcluir }: {
         </section>
       )}
 
-      <section className={`${css.bloco} ${css.formulario}`}>
-        <h2>Só para a equipe do Cerquita</h2>
+      <div className={css.titulo}><h2>Só para a equipe do Cerquita</h2></div>
+      <section className={`${css.grupo} ${css.campos}`}>
         <div>
           <label htmlFor="doc">CPF ou CNPJ do MEI</label>
           <input id="doc" required inputMode="numeric" autoComplete="off" value={documento} onChange={(e) => setDocumento(e.target.value)} />
-          <p className={css.ajuda}>Não aparece para ninguém. Serve para dar segurança aos moradores.</p>
+          <p>Não aparece para ninguém. Serve para dar segurança aos moradores.</p>
         </div>
         <div>
           <label htmlFor="tel">Celular</label>
           <input id="tel" type="tel" autoComplete="tel" inputMode="tel" required value={telefone} onChange={(e) => setTelefone(e.target.value)} />
-          <p className={css.ajuda}>Só para a equipe falar com você.</p>
+          <p>Só para a equipe falar com você.</p>
         </div>
         {erro && <div className="aviso aviso-erro" role="alert">{erro}</div>}
-        <button className={css.botao} disabled={enviando}>{enviando ? "Salvando…" : "Concluir cadastro"}</button>
+        <button className={css.cheio} disabled={enviando}>{enviando ? "Salvando…" : "Concluir cadastro"}</button>
       </section>
     </form>
   );

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { supabase, mensagemErro } from "@/lib/supabase";
 import { Guarda } from "@/components/Guarda";
 import { Entrada } from "@/components/Entrada";
-import css from "@/components/Telas.module.css";
+import css from "@/components/Visual.module.css";
 import { BotaoGoogle, GOOGLE_ATIVO } from "@/components/BotaoGoogle";
 
 export default function Entrar() {
@@ -36,7 +36,7 @@ export default function Entrar() {
   return (
     <Guarda exige="deslogado">
       <Entrada>
-        <form className={`${css.bloco} ${css.formulario}`} onSubmit={entrar}>
+        <form className={`${css.grupo} ${css.campos}`} onSubmit={entrar}>
           <h1>Entrar</h1>
           <div>
             <label htmlFor="email">E-mail</label>
@@ -48,15 +48,15 @@ export default function Entrar() {
           </div>
           {erro && <div className="aviso aviso-erro" role="alert">{erro}</div>}
           {aviso && <div className="aviso aviso-ok" role="status">{aviso}</div>}
-          <button className={css.botao} disabled={enviando}>{enviando ? "Entrando…" : "Entrar"}</button>
-          <button type="button" className={`${css.linkVerde} ${css.esqueci}`} onClick={esqueci}>Esqueci minha senha</button>
+          <button className={css.cheio} disabled={enviando}>{enviando ? "Entrando…" : "Entrar"}</button>
+          <button type="button" className={`${css.acao} ${css.esqueci}`} onClick={esqueci}>Esqueci minha senha</button>
           {GOOGLE_ATIVO && <div className="ou">ou</div>}
           <BotaoGoogle onErro={setErro} />
         </form>
 
-        <section className={`${css.bloco} ${css.pedir}`}>
+        <section className={`${css.grupo} ${css.oferta}`}>
           <strong>Ainda não tem conta?</strong>
-          <Link href="/cadastro" className={css.botaoContorno}>Criar conta</Link>
+          <Link href="/cadastro" className={css.pilula}>Criar conta</Link>
         </section>
       </Entrada>
     </Guarda>
