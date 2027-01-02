@@ -9,7 +9,7 @@ import { Guarda } from "@/components/Guarda";
 import { Casca, I } from "@/components/UI";
 import { estilo } from "@/components/Categorias";
 import { IconeVoltar } from "@/components/Icones";
-import css from "@/components/Telas.module.css";
+import css from "@/components/Visual.module.css";
 import type { Categoria } from "@/lib/tipos";
 
 export default function NovoOrcamento() {
@@ -60,26 +60,22 @@ function Conteudo() {
   return (
     <Casca semNav>
       <div className={`${css.tela} ${css.comRodape}`}>
-        <div className={css.barraPerfil}>
+        <div className={`${css.barra} ${css.barraVoltar}`}>
           <button aria-label="Voltar" onClick={() => router.back()}><IconeVoltar tamanho={26} /></button>
           <h1>Pedir orçamento</h1>
         </div>
 
-        <section className={css.bloco}>
-          <p className={css.informe}>Conte o que você precisa. Os profissionais que atendem o seu condomínio recebem o pedido e mandam propostas com preço. Você compara e escolhe, sem compromisso.</p>
-        </section>
+        <p className={css.intro}>Os profissionais que atendem o seu condomínio recebem o pedido e mandam propostas com preço. Você compara e escolhe, sem compromisso.</p>
 
-        <section className={css.bloco}>
-          <div className={css.titulo}><h2>Tipo de serviço</h2></div>
-          <div className={css.categorias}>
-            {categorias.map((c) => (
-              <button key={c.id} aria-pressed={categoria === c.id} onClick={() => setCategoria(c.id)}>{estilo(c.slug).icone}{c.nome}</button>
-            ))}
-          </div>
-        </section>
+        <div className={css.titulo}><h2>Tipo de serviço</h2></div>
+        <div className={css.categorias}>
+          {categorias.map((c) => (
+            <button key={c.id} aria-pressed={categoria === c.id} onClick={() => setCategoria(c.id)}><span>{estilo(c.slug).icone}</span>{c.nome}</button>
+          ))}
+        </div>
 
-        <section className={`${css.bloco} ${css.formulario}`}>
-          <h2>Seu pedido</h2>
+        <div className={css.titulo}><h2>Seu pedido</h2></div>
+        <section className={`${css.grupo} ${css.campos}`}>
           <div>
             <label htmlFor="titulo">O que você precisa?</label>
             <input id="titulo" maxLength={120} value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: Instalar chuveiro elétrico" />
@@ -92,21 +88,19 @@ function Conteudo() {
             <label htmlFor="quando">Para quando? (opcional)</label>
             <input id="quando" maxLength={120} value={quando} onChange={(e) => setQuando(e.target.value)} placeholder="Ex.: sábado de manhã" />
           </div>
-          <div>
-            <span className={css.rotulo}>Foto (opcional)</span>
-            <button className={`${css.botaoContorno} ${css.arquivo}`} onClick={() => entrada.current?.click()}>{I.mais}<span>{foto ? foto.name : "Adicionar uma foto"}</span></button>
-            <input ref={entrada} type="file" accept="image/*" hidden style={{ display: "none" }} onChange={(e) => setFoto(e.target.files?.[0] ?? null)} />
-            <p className={css.ajuda}>Uma foto ajuda o profissional a dar um preço certo.</p>
-          </div>
         </section>
 
-        <p className={css.informe}>
-          O pedido mostra só a sua torre (não o apartamento) e fica aberto por 7 dias. Ao aceitar uma proposta, abrimos uma conversa para vocês combinarem os detalhes.
+        <div className={css.grupo}>
+          <button className={css.opcao} onClick={() => entrada.current?.click()}>{foto ? I.check : I.mais}<span className={css.arquivo}>{foto ? foto.name : "Adicionar uma foto"}</span></button>
+          <input ref={entrada} type="file" accept="image/*" hidden style={{ display: "none" }} onChange={(e) => setFoto(e.target.files?.[0] ?? null)} />
+        </div>
+        <p className={css.nota}>
+          A foto é opcional e ajuda o profissional a dar um preço certo. O pedido mostra só a sua torre (não o apartamento) e fica aberto por 7 dias. Ao aceitar uma proposta, abrimos uma conversa para vocês combinarem os detalhes.
         </p>
 
         <div className={css.rodape}>
           {erro && <div className="aviso aviso-erro" role="alert">{erro}</div>}
-          <button className={css.botao} disabled={!categoria || titulo.trim().length < 3 || enviando} onClick={enviar}>
+          <button className={css.cheio} disabled={!categoria || titulo.trim().length < 3 || enviando} onClick={enviar}>
             {enviando ? "Enviando…" : !categoria ? "Escolha o tipo de serviço" : titulo.trim().length < 3 ? "Diga o que você precisa" : "Enviar pedido"}
           </button>
         </div>

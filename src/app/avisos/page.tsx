@@ -9,7 +9,7 @@ import { AtivarAvisos } from "@/components/Avisos";
 import { Carregando, Casca, I } from "@/components/UI";
 import { estilo } from "@/components/Categorias";
 import { IconeVoltar } from "@/components/Icones";
-import css from "@/components/Telas.module.css";
+import css from "@/components/Visual.module.css";
 import { hora, quando } from "@/lib/formatos";
 
 type Aviso = { id: string; tipo: string; titulo: string; corpo: string | null; link: string | null; lida: boolean; created_at: string };
@@ -41,18 +41,18 @@ function Conteudo() {
   return (
     <Casca>
       <div className={css.tela}>
-        <div className={css.barraPerfil}>
+        <div className={`${css.barra} ${css.barraVoltar}`}>
           <button aria-label="Voltar" onClick={() => router.back()}><IconeVoltar tamanho={26} /></button>
           <h1>Avisos</h1>
         </div>
         <AtivarAvisos />
         {avisos === null ? <Carregando /> : avisos.length === 0 ? (
-          <section className={`${css.bloco} ${css.vazio}`}>
+          <section className={`${css.grupo} ${css.vazio}`}>
             <strong>Nenhum aviso por enquanto</strong>
             <p>Confirmações, mensagens, propostas e lembretes aparecem aqui.</p>
           </section>
         ) : (
-          <ul className={`${css.bloco} ${css.avisos}`}>
+          <ul className={`${css.grupo} ${css.avisos}`}>
             {avisos.map((a) => {
               const classe = `${css.aviso} ${a.lida ? "" : css.novo}`;
               const conteudo = (

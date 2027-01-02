@@ -9,8 +9,8 @@ import { useAuth } from "@/components/Auth";
 import { Guarda } from "@/components/Guarda";
 import { Avatar, Carregando, Casca, Folha, I } from "@/components/UI";
 import { IconeVoltar } from "@/components/Icones";
-import css from "@/components/Telas.module.css";
-import { dataCurta, dinheiro, hora, quando as quandoTxt } from "@/lib/formatos";
+import css from "@/components/Visual.module.css";
+import { dataCurta, hora, precoCurto, quando as quandoTxt } from "@/lib/formatos";
 
 type Pedido = {
   id: string; titulo: string; descricao: string | null; quando: string | null; foto_url: string | null; status: string;
@@ -76,7 +76,7 @@ function Conteudo() {
   }
 
   const barra = (
-    <div className={css.barraPerfil}>
+    <div className={`${css.barra} ${css.barraVoltar}`}>
       <button aria-label="Voltar" onClick={() => router.push("/reservas?aba=orcamentos")}><IconeVoltar tamanho={26} /></button>
       <h1>Orçamento</h1>
     </div>
@@ -87,7 +87,7 @@ function Conteudo() {
     <Casca>
       <div className={css.tela}>
         {barra}
-        <section className={`${css.bloco} ${css.vazio}`}><strong>Pedido não encontrado</strong></section>
+        <section className={`${css.grupo} ${css.vazio}`}><strong>Pedido não encontrado</strong></section>
       </div>
     </Casca>
   );
@@ -99,17 +99,17 @@ function Conteudo() {
     <Casca>
       <div className={css.tela}>
         {barra}
-        {msg && <div className={`aviso ${msg.tipo === "ok" ? "aviso-ok" : "aviso-erro"} ${css.recado}`} role="status">{msg.texto}</div>}
+        {msg && <div className={`aviso ${msg.tipo === "ok" ? "aviso-ok" : "aviso-erro"}`} role="status">{msg.texto}</div>}
 
-        <section className={`${css.bloco} ${css.reserva} ${css.anuncio}`}>
-          <div className={css.situacao}>
+        <section className={`${css.reserva} ${css.anuncio}`}>
+          <div className={css.estado}>
             <strong className={aberto ? css.amarela : pedido.status === "contratado" ? css.verde : undefined}>
               {aberto ? "Recebendo propostas" : expirado ? "Expirado" : pedido.status === "contratado" ? "Contratado" : "Cancelado"}
             </strong>
             {pedido.categoria && <span>{pedido.categoria.nome}</span>}
           </div>
           <h2>{pedido.titulo}</h2>
-          {pedido.descricao && <p className={css.bio}>{pedido.descricao}</p>}
+          {pedido.descricao && <p className={css.descricao}>{pedido.descricao}</p>}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {pedido.foto_url && <img src={pedido.foto_url} alt="Foto do pedido" className={css.fotoPedido} />}
           {pedido.quando && <p>Para quando: {pedido.quando}</p>}
@@ -117,40 +117,39 @@ function Conteudo() {
         </section>
 
         {propostas.length === 0 ? (
-          <section className={`${css.bloco} ${css.vazio}`}>
+          <section className={`${css.grupo} ${css.vazio}`}>
             <strong>{aberto ? "Esperando propostas" : "Nenhuma proposta"}</strong>
             {aberto && <p>Os profissionais já foram avisados. Você recebe um aviso a cada proposta nova.</p>}
           </section>
-        ) : <h2 className={css.tituloSolto}>{plural(propostas.length, "proposta", "propostas")}</h2>}
+        ) : <div className={css.titulo}><h2>{plural(propostas.length, "proposta", "propostas")}</h2></div>}
 
         {propostas.map((p) => {
           const e = est[p.profissional_id];
           const resposta = tempoResposta(e?.resposta_min);
           return (
-            <section key={p.id} className={`${css.bloco} ${css.reserva} ${p.status === "recusada" ? css.apagada : ""}`}>
-              {p.status === "aceita" && <strong className={`${css.estado} ${css.verde}`}>Você escolheu esta proposta</strong>}
-              <div className={css.pedido}>
-                <Avatar nome={p.prof?.perfil.nome} foto={p.prof?.perfil.foto_url} tamanho={56} />
+            <section key={p.id} className={`${css.reserva} ${css.proposta} ${p.status === "recusada" ? css.apagada : ""}`}>
+              {p.status === "aceita" && <div className={css.estado}><strong className={css.verde}>Você escolheu esta proposta</strong></div>}
+              <div className={css.quem}>
+                <Avatar nome={p.prof?.perfil.nome} foto={p.prof?.perfil.foto_url} tamanho={52} />
                 <div>
-                  <h2>{p.prof?.perfil.nome}</h2>
-                  <div className={css.nota}>
-                    {p.prof?.n_avaliacoes
-                      ? <span>★ {Number(p.prof.nota_media).toFixed(1).replace(".", ",")} <small>({plural(p.prof.n_avaliacoes, "avaliação", "avaliações")})</small></span>
-                      : <small>Novo no Cerquita</small>}
-                    {e?.destaque && <strong>Destaque</strong>}
-                  </div>
+                  <h3>{p.prof?.perfil.nome}</h3>
+                  <p>{p.prof?.n_avaliacoes
+                    ? <><b>★ {Number(p.prof.nota_media).toFixed(1).replace(".", ",")}</b> ({plural(p.prof.n_avaliacoes, "avaliação", "avaliações")})</>
+                    : "Novo no Cerquita"}{e?.destaque && ", em destaque"}</p>
                 </div>
-                <div className={css.preco}><strong>{p.valor != null ? dinheiro(p.valor) : "A combinar"}</strong></div>
               </div>
-              <p className={css.bio}>{p.mensagem}</p>
-              <ul className={css.fatos}>
-                {p.quando && <li>{I.calendario}<span>Disponibilidade: {p.quando}</span></li>}
-                {!!e?.vizinhos_do_condominio && <li>{I.pessoa}<span>{plural(e.vizinhos_do_condominio, "vizinho daqui já contratou", "vizinhos daqui já contrataram")}</span></li>}
-                {resposta && <li>{I.relogio}<span>{resposta}</span></li>}
-              </ul>
-              <div className={css.acoes}>
-                {aberto && p.status === "enviada" && <button className={css.botao} onClick={() => setAceitar(p)}>Aceitar</button>}
-                <Link href={`/p/${p.profissional_id}`} className={css.botaoContorno}>Ver perfil</Link>
+              <strong className={css.valor}>{p.valor != null ? precoCurto(p.valor) : "Preço a combinar"}</strong>
+              <p className={css.descricao}>{p.mensagem}</p>
+              {(p.quando || !!e?.vizinhos_do_condominio || resposta) && (
+                <ul className={css.fatos}>
+                  {p.quando && <li>{I.calendario}<span>Disponibilidade: {p.quando}</span></li>}
+                  {!!e?.vizinhos_do_condominio && <li>{I.pessoa}<span>{plural(e.vizinhos_do_condominio, "vizinho daqui já contratou", "vizinhos daqui já contrataram")}</span></li>}
+                  {resposta && <li>{I.relogio}<span>{resposta}</span></li>}
+                </ul>
+              )}
+              <div className={css.lado}>
+                <Link href={`/p/${p.profissional_id}`} className={css.claro}>Ver perfil</Link>
+                {aberto && p.status === "enviada" && <button className={css.cheio} onClick={() => setAceitar(p)}>Aceitar</button>}
               </div>
             </section>
           );
@@ -162,20 +161,20 @@ function Conteudo() {
           {aceitar && (
             <>
               <h2>Aceitar a proposta de {aceitar.prof?.perfil.nome.split(" ")[0]}?</h2>
-              <p className={css.data}>Abrimos uma conversa para vocês combinarem dia e detalhes. As outras propostas são recusadas automaticamente e os profissionais são avisados.</p>
-              <div className={css.folhaBotoes}>
-                <button className={css.botao} onClick={confirmarAceite}>Aceitar e conversar</button>
-                <button className={css.botaoContorno} onClick={() => setAceitar(null)}>Voltar</button>
+              <p>Abrimos uma conversa para vocês combinarem dia e detalhes. As outras propostas são recusadas automaticamente e os profissionais são avisados.</p>
+              <div className={css.botoes}>
+                <button className={css.cheio} onClick={confirmarAceite}>Aceitar e conversar</button>
+                <button className={css.claro} onClick={() => setAceitar(null)}>Voltar</button>
               </div>
             </>
           )}
         </Folha>
         <Folha aberta={cancelar} aoFechar={() => setCancelar(false)}>
           <h2>Cancelar este pedido?</h2>
-          <p className={css.data}>Os profissionais deixam de ver o pedido.</p>
-          <div className={css.folhaBotoes}>
-            <button className={`${css.botao} ${css.perigoCheio}`} onClick={cancelarPedido}>Sim, cancelar</button>
-            <button className={css.botaoContorno} onClick={() => setCancelar(false)}>Voltar</button>
+          <p>Os profissionais deixam de ver o pedido.</p>
+          <div className={css.botoes}>
+            <button className={`${css.cheio} ${css.perigo}`} onClick={cancelarPedido}>Sim, cancelar</button>
+            <button className={css.claro} onClick={() => setCancelar(false)}>Voltar</button>
           </div>
         </Folha>
       </div>

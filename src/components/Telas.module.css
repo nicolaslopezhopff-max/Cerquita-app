@@ -107,14 +107,9 @@ body:has(.tela) {
 .reservar:hover { background: #d9e6e3; }
 .linkVerde { min-height: 44px; font-size: 14px; font-weight: 600; color: var(--petroleo); }
 .semNada { padding: 8px 16px 18px; font-size: 14px; color: var(--cinza); }
-.denunciar { align-self: center; min-height: 44px; font-size: 14px; color: var(--cinza); text-decoration: underline; text-underline-offset: 3px; }
 
 /* ===================== RESERVAR E ENCOMENDAR ===================== */
 .barraPerfil h1 { flex: 1; font-size: 18px; font-weight: 600; letter-spacing: 0; }
-/* Tela sem menu inferior: o botão principal fica preso embaixo */
-.comRodape { min-height: 100dvh; margin-bottom: calc(-32px - env(safe-area-inset-bottom)); }
-.rodape { position: sticky; bottom: 0; z-index: 10; margin-top: auto; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; background: #fff; border-top: 1px solid var(--linha); }
-.rodape .botao { justify-content: center; height: 50px; font-size: 16px; }
 .botao:disabled { background: #dde3e1; color: var(--cinza); cursor: default; }
 .pedido { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; }
 .pedido :global(.avatar) { border-radius: 6px; background-color: var(--fundo-verde); color: var(--petroleo); font-weight: 600; }
@@ -140,11 +135,10 @@ body:has(.tela) {
 .barraTitulo { padding: 0 16px; }
 .reserva { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 16px; }
 .reserva .pedido { align-items: start; }
-.situacao { display: flex; flex-wrap: wrap; column-gap: 12px; font-size: 14px; color: var(--cinza); }
-.situacao strong, .estado { font-size: 14px; font-weight: 600; color: var(--cinza); }
-.situacao .verde, .estado.verde { color: var(--petroleo); }
-.situacao .amarela, .estado.amarela { color: #8a5a00; }
-.situacao .vermelha, .estado.vermelha { color: #b3261e; }
+.estado { font-size: 14px; font-weight: 600; color: var(--cinza); }
+.estado.verde { color: var(--petroleo); }
+.estado.amarela { color: #8a5a00; }
+.estado.vermelha { color: #b3261e; }
 .quando { font-size: 15px; }
 .quando strong { font-weight: 600; }
 .detalhes { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; color: var(--cinza); }
@@ -165,8 +159,6 @@ body:has(.tela) {
 .recado { margin: 0 16px; }
 .barraPerfil + .recado { margin-top: 12px; }
 
-
-
 /* ===================== CONTA ===================== */
 .barraLink { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: #fff; font-size: 15px; font-weight: 600; }
 .barraLink svg { width: 20px; height: 20px; }
@@ -178,30 +170,9 @@ body:has(.tela) {
 .alerta { padding-bottom: 4px; color: #b3261e; }
 
 /* ===================== ORÇAMENTOS ===================== */
-.arquivo { width: 100%; }
-.arquivo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fotoPedido { display: block; width: 100%; max-height: 260px; object-fit: cover; border-radius: 6px; }
-.anuncio { gap: 8px; }
-.anuncio h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; overflow-wrap: anywhere; }
-.anuncio > p { font-size: 14px; color: var(--cinza); }
-.anuncio > .bio { font-size: 16px; color: var(--tinta); }
 .tituloSolto { padding: 6px 16px 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
 .reserva .fatos { margin-top: -2px; }
 .apagada > * { opacity: 0.6; }
-
-/* ===================== AVISOS ===================== */
-.avisos { list-style: none; margin: 0; padding: 0; }
-.aviso { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 14px; padding-left: 16px; color: inherit; font-weight: 400; }
-a.aviso:active { background: var(--fundo-verde); }
-.aviso > svg { width: 24px; height: 24px; margin-top: 13px; color: var(--petroleo); }
-.aviso > div { padding: 12px 32px 13px 0; border-bottom: 1px solid var(--linha); overflow-wrap: anywhere; }
-.avisos li:last-child .aviso > div { border-bottom: 0; }
-.aviso strong, .aviso time { display: block; }
-.aviso strong { font-size: 15px; font-weight: 500; }
-.aviso p { font-size: 14px; color: var(--cinza); }
-.aviso time { font-size: 13px; color: var(--cinza); }
-.novo strong { font-weight: 700; }
-.ponto { position: absolute; top: 19px; right: 16px; width: 9px; height: 9px; border-radius: 50%; background: var(--laranja); }
 
 /* ===================== ENTRADA ===================== */
 .entrada { padding: 36px 16px 24px; }
@@ -262,7 +233,6 @@ a.aviso:active { background: var(--fundo-verde); }
 .linhaBotao button { display: flex; justify-content: space-between; align-items: center; gap: 14px; width: 100%; padding: 12px 16px 13px 0; text-align: left; }
 .linhaBotao strong { font-weight: 600; white-space: nowrap; }
 .pausado { opacity: 0.6; }
-.anuncio h3 { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
 .numeros { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; font-size: 14px; color: var(--cinza); }
 .numeros strong { display: block; font-size: 20px; font-weight: 700; line-height: 1.3; color: var(--tinta); }
 

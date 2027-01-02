@@ -9,8 +9,8 @@ import { Guarda } from "@/components/Guarda";
 import { Carregando, Casca, Folha } from "@/components/UI";
 import { IconeVoltar } from "@/components/Icones";
 import { Recado, type Msg } from "@/components/Recado";
-import css from "@/components/Telas.module.css";
-import { dataCurta, dinheiro, hora, quando } from "@/lib/formatos";
+import css from "@/components/Visual.module.css";
+import { dataCurta, hora, precoCurto, quando } from "@/lib/formatos";
 
 type Pedido = {
   id: string; vizinho_id: string; titulo: string; descricao: string | null; quando: string | null; foto_url: string | null;
@@ -71,7 +71,7 @@ function Conteudo() {
   }
 
   const barra = (
-    <div className={css.barraPerfil}>
+    <div className={`${css.barra} ${css.barraVoltar}`}>
       <button aria-label="Voltar" onClick={() => router.push("/inicio")}><IconeVoltar tamanho={26} /></button>
       <h1>Pedidos de orçamento</h1>
     </div>
@@ -89,54 +89,52 @@ function Conteudo() {
       <div className={css.tela}>
         {barra}
         <Recado msg={msg} setMsg={setMsg} />
-        <section className={css.bloco}>
-          <p className={css.informe}>Moradores do condomínio descrevendo o que precisam na sua área. Mande uma proposta com preço: quem responde primeiro costuma ser escolhido.</p>
-        </section>
+        <p className={css.intro}>Moradores do condomínio descrevem o que precisam na sua área. Mande uma proposta com preço: quem responde primeiro costuma ser escolhido.</p>
 
-        <h2 className={css.tituloSolto}>Esperando proposta</h2>
+        <div className={css.titulo}><h2>Esperando proposta</h2></div>
         {abertos.length === 0 && (
-          <section className={`${css.bloco} ${css.vazio}`}><strong>Nenhum pedido aberto agora</strong><p>Você recebe um aviso quando um morador pedir um orçamento na sua área.</p></section>
+          <section className={`${css.grupo} ${css.vazio}`}><strong>Nenhum pedido aberto agora</strong><p>Você recebe um aviso quando um morador pedir um orçamento na sua área.</p></section>
         )}
         {abertos.map((p) => (
-          <section key={p.id} className={`${css.bloco} ${css.reserva} ${css.anuncio}`}>
+          <section key={p.id} className={`${css.reserva} ${css.anuncio}`}>
             <h3>{p.titulo}</h3>
             <p>{p.categoria && `${p.categoria.nome}, `}torre {p.torre ?? "?"}, {quando(p.created_at).toLowerCase()} às {hora(p.created_at)}</p>
-            {p.descricao && <p className={css.bio}>{p.descricao}</p>}
+            {p.descricao && <p className={css.descricao}>{p.descricao}</p>}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {p.foto_url && <img src={p.foto_url} alt="Foto do pedido" className={css.fotoPedido} />}
             {p.quando && <p>Para quando: {p.quando}</p>}
-            <button className={`${css.botao} ${css.largo}`} onClick={() => setForm({ pedido: p, valor: "", mensagem: "", quando: "" })}>Enviar proposta</button>
+            <button className={css.cheio} onClick={() => setForm({ pedido: p, valor: "", mensagem: "", quando: "" })}>Enviar proposta</button>
           </section>
         ))}
 
         {respondidos.length > 0 && (
-          <section className={css.bloco}>
+          <>
             <div className={css.titulo}><h2>Suas propostas</h2></div>
-            <ul className={css.linhas}>
+            <ul className={css.grupo}>
               {respondidos.map((p) => {
                 const m = proposta(p.id)!;
                 const [cor, texto] = m.status === "aceita" ? [css.verde, "Aceita! Combine os detalhes"]
-                  : m.status === "recusada" ? ["", "O morador escolheu outra"]
-                  : p.status === "cancelado" ? ["", "Pedido cancelado"]
-                  : new Date(p.expira_em).getTime() < agora ? ["", "Pedido expirou"] : [css.amarela, "Aguardando o morador"];
+                  : m.status === "recusada" ? [undefined, "O morador escolheu outra"]
+                  : p.status === "cancelado" ? [undefined, "Pedido cancelado"]
+                  : new Date(p.expira_em).getTime() < agora ? [undefined, "Pedido expirou"] : [css.amarela, "Aguardando o morador"];
                 return (
-                  <li key={p.id}>
+                  <li key={p.id} className={css.oferta}>
                     <div>
                       <h3>{p.titulo}</h3>
-                      <p>{m.valor != null ? dinheiro(m.valor) : "Preço a combinar"}, enviada em {dataCurta(m.created_at)}</p>
-                      <p className={`${css.estado} ${cor}`}>{texto}</p>
+                      <p>{m.valor != null ? precoCurto(m.valor) : "Preço a combinar"}, enviada em {dataCurta(m.created_at)}</p>
+                      <div className={css.estado}><strong className={cor}>{texto}</strong></div>
                     </div>
-                    {m.status === "aceita" && <button className={css.reservar} onClick={() => conversar(p.vizinho_id)}>Conversar</button>}
+                    {m.status === "aceita" && <button className={css.pilula} onClick={() => conversar(p.vizinho_id)}>Conversar</button>}
                   </li>
                 );
               })}
             </ul>
-          </section>
+          </>
         )}
 
         <Folha aberta={!!form} aoFechar={() => setForm(null)}>
           {form && (
-            <div className={`${css.formulario} ${css.naFolha}`}>
+            <>
               <h2>Sua proposta</h2>
               <p>{form.pedido.titulo}</p>
               <div>
@@ -152,8 +150,11 @@ function Conteudo() {
                 <label htmlFor="quando">Quando você pode? (opcional)</label>
                 <input id="quando" maxLength={120} value={form.quando} onChange={(e) => setForm({ ...form, quando: e.target.value })} placeholder="Ex.: sábado às 9h" />
               </div>
-              <button className={css.botao} disabled={!form.mensagem.trim() || enviando} onClick={enviar}>{enviando ? "Enviando…" : "Enviar proposta"}</button>
-            </div>
+              <div className={css.botoes}>
+                <button className={css.cheio} disabled={!form.mensagem.trim() || enviando} onClick={enviar}>{enviando ? "Enviando…" : "Enviar proposta"}</button>
+                <button className={css.claro} onClick={() => setForm(null)}>Voltar</button>
+              </div>
+            </>
           )}
         </Folha>
       </div>
